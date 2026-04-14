@@ -1,23 +1,33 @@
 import mongoose from "mongoose";
+import { applyAuthModelHelpers } from "./helpers/auth.model.helper.js";
 
-const CustomerSchema = new mongoose.Schema({
+const BarberSchema = new mongoose.Schema({
     name: {
         type: String,
         required: true,
+        trim: true,
     },
     email: {
         type: String,
         required: true,
         unique: true,
+        lowercase: true,
+        trim: true,
     },
     phone: {
         type: String,
         required: true,
+        trim: true,
+    },
+    password: {
+        type: String,
+        required: true,
+        minlength: 6,
     },
     saloon_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Saloon',
-        required: true,
+        default: null,
     },
     is_on_duty: {
         type: Boolean,
@@ -25,8 +35,10 @@ const CustomerSchema = new mongoose.Schema({
     },
     refreshToken: {
         type: String,
-        required: false,
+        default: null,
     },
 }, { timestamps: true });
 
-export const Customer = mongoose.model('Customer', CustomerSchema);
+applyAuthModelHelpers(BarberSchema, "barber");
+
+export const Barber = mongoose.model('Barber', BarberSchema);

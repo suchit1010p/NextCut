@@ -1,36 +1,46 @@
-import mongoose, { Schema } from 'mongoose';
+import mongoose, { Schema } from "mongoose";
 
 const SaloonSchema = new mongoose.Schema({
     name: {
         type: String,
         required: true,
+        trim: true,
     },
     location: {
         type: String,
         required: true,
+        trim: true,
     },
     owner_id: {
         type: Schema.Types.ObjectId,
-        ref: 'Owner',
+        ref: "Owner",
         required: true,
     },
     contact: {
         type: String,
         required: true,
+        trim: true,
     },
     openingHours: {
-        type: TimeRanges,
+        type: Schema.Types.Mixed,
         required: true,
     },
     batchDuration: {
         type: Number,
         required: true,
+        min: 1,
     },
     imageUrl: {
         type: String,
-        required: false,
+        default: null,
+        trim: true,
+    },
+    imageKey: {
+        type: String,
+        default: null,
+        trim: true,
     },
 }, { timestamps: true });
 
-export const Saloon = mongoose.model('Saloon', SaloonSchema);
+export const Saloon = mongoose.model("Saloon", SaloonSchema);
 

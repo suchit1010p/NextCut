@@ -1,6 +1,9 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import customerRouter from "./routes/customer.routes.js";
+import ownerRouter from "./routes/owner.routes.js";
+import barberRouter from "./routes/barber.routes.js";
 
 const app = express();
 
@@ -23,5 +26,8 @@ app.use(express.static("public"));
 
 app.use(cookieParser());
 
+app.use("/api/v1/customers", customerRouter);
+app.use("/api/v1/owners", ownerRouter);
+app.use("/api/v1/barbers", barberRouter);
 
 export { app };
