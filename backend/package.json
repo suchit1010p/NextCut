@@ -1,0 +1,33 @@
+{
+  "name": "nextcut",
+  "version": "1.0.0",
+  "description": "this is a saloon booking app. where users can book it digitally and don't waite in queue. ",
+  "homepage": "https://github.com/suchit1010p/NextCut#readme",
+  "bugs": {
+    "url": "https://github.com/suchit1010p/NextCut/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suchit1010p/NextCut.git"
+  },
+  "license": "ISC",
+  "author": "Suchit",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon --watch . --ext js,json index.js",
+    "test": "echo \"No tests specified\" && exit 0"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.4.1",
+    "nodemon": "^3.1.14",
+    "pg": "^8.20.0"
+  }
+}
