@@ -7,6 +7,8 @@ import {
     getAuthCookieNames,
     sanitizeUser,
 } from "../utils/auth.utils.js";
+import { ApiError } from "../utils/ApiError.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
 const modelMap = {
     customer: Customer,
@@ -15,50 +17,39 @@ const modelMap = {
 };
 
 const verifyJWT = (accountType) => {
-    return async (req, res, next) => {
-        try {
-            const { accessCookieName } = getAuthCookieNames(accountType);
-            const bearerToken = req.header("Authorization")?.replace("Bearer ", "").trim();
-            const token = req.cookies?.[accessCookieName] || bearerToken;
+    return asyncHandler(async (req, res, next) => {
+        const { accessCookieName } = getAuthCookieNames(accountType);
+        const bearerToken = req.header("Authorization")?.replace("Bearer ", "").trim();
+        const token = req.cookies?.[accessCookieName] || bearerToken;
 
-            if (!token) {
-                return res.status(401).json({
-                    success: false,
-                    message: "Unauthorized request",
-                });
-            }
-
-            const decodedToken = jwt.verify(token, getAccessTokenSecret());
-
-            if (decodedToken.role !== accountType) {
-                return res.status(403).json({
-                    success: false,
-                    message: "Token does not belong to this account type",
-                });
-            }
-
-            const Model = modelMap[accountType];
-            const user = await Model.findById(decodedToken?._id);
-
-            if (!user) {
-                return res.status(401).json({
-                    success: false,
-                    message: "Invalid access token",
-                });
-            }
-
-            req.user = sanitizeUser(user);
-            req.accountType = accountType;
-
-            next();
-        } catch (error) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid or expired access token",
-                error: error.message,
-            });
+        if (!token) {
+            throw new ApiError(401, "Unauthorized request");
         }
-    };
+
+        let decodedToken;
+
+        try {
+            decodedToken = jwt.verify(token, getAccessTokenSecret());
+        } catch {
+            throw new ApiError(401, "Invalid or expired access token");
+        }
+
+        if (decodedToken.role !== accountType) {
+            throw new ApiError(403, "Token does not belong to this account type");
+        }
+
+        const Model = modelMap[accountType];
+        const user = await Model.findById(decodedToken?._id);
+
+        if (!user) {
+            throw new ApiError(401, "Invalid access token");
+        }
+
+        req.user = sanitizeUser(user);
+        req.accountType = accountType;
+
+        next();
+    });
 };
 
 export const verifyCustomerJWT = verifyJWT("customer");

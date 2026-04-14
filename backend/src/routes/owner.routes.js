@@ -4,6 +4,7 @@ import {
     assignBarberToSaloon,
     createSaloon,
     getCurrentOwner,
+    getOwnerBookingsAndDailyEarnings,
     loginOwner,
     logoutOwner,
     refreshOwnerAccessToken,
@@ -18,6 +19,7 @@ router.post("/login", loginOwner);
 router.post("/refresh-token", refreshOwnerAccessToken);
 router.post("/logout", verifyOwnerJWT, logoutOwner);
 router.get("/me", verifyOwnerJWT, getCurrentOwner);
+router.get("/bookings", verifyOwnerJWT, getOwnerBookingsAndDailyEarnings);
 router.post("/saloons", verifyOwnerJWT, createSaloon);
 router.post("/saloons/:saloonId/services", verifyOwnerJWT, addServiceToSaloon);
 router.patch("/saloons/:saloonId/barbers/:barberId/assign", verifyOwnerJWT, assignBarberToSaloon);

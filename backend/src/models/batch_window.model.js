@@ -20,7 +20,16 @@ const BatchWindowSchema = new mongoose.Schema({
     },
     total_capacity_minutes: {
         type: Number,
-        default: start_time && end_time ? (end_time.getTime() - start_time.getTime()) / 60000 : 0,
+        default: function () {
+            if (!this.start_time || !this.end_time) {
+                return 0;
+            }
+
+            return Math.max(
+                0,
+                (this.end_time.getTime() - this.start_time.getTime()) / 60000
+            );
+        },
     },
     booked_minutes: {
         type: Number,

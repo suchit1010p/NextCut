@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import customerRouter from "./routes/customer.routes.js";
 import ownerRouter from "./routes/owner.routes.js";
 import barberRouter from "./routes/barber.routes.js";
+import { ApiError } from "./utils/ApiError.js";
 
 const app = express();
 
@@ -29,5 +30,17 @@ app.use(cookieParser());
 app.use("/api/v1/customers", customerRouter);
 app.use("/api/v1/owners", ownerRouter);
 app.use("/api/v1/barbers", barberRouter);
+
+app.use((err, req, res, next) => {
+    const statusCode = err instanceof ApiError ? err.statusCode : 500;
+    const message = err?.message || "Internal Server Error";
+
+    return res.status(statusCode).json({
+        success: false,
+        message,
+        errors: err?.errors || [],
+        data: null,
+    });
+});
 
 export { app };
