@@ -1,5 +1,16 @@
 import { createAuthControllers } from "./auth.controller.factory.js";
+import { Barber } from "../models/barber.model.js";
+import { BatchWindow } from "../models/batch_window.model.js";
+import { Booking } from "../models/booking.model.js";
 import { Customer } from "../models/customer.model.js";
+import { Payment } from "../models/payment.model.js";
+import { Saloon } from "../models/saloon.model.js";
+import { Service } from "../models/service.model.js";
+import { ApiError } from "../utils/ApiError.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { ACTIVE_QUEUE_BOOKING_STATUSES, getNextQueuePosition } from "../utils/booking.utils.js";
+import mongoose from "mongoose";
 
 const customerControllers = createAuthControllers({
     Model: Customer,
@@ -13,8 +24,332 @@ const customerControllers = createAuthControllers({
     }),
 });
 
+const customerSaloonProjection =
+    "_id name location contact openingHours batchDuration imageUrl createdAt updatedAt";
+
+const customerServiceProjection =
+    "_id name description price duration is_available saloon_id createdAt updatedAt";
+
+const customerBarberProjection =
+    "_id name phone saloon_id is_on_duty createdAt updatedAt";
+
+const getSaloonsForCustomers = asyncHandler(async (req, res) => {
+    const saloons = await Saloon.find({})
+        .select(customerSaloonProjection)
+        .sort({ createdAt: -1 })
+        .lean();
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                saloons,
+            },
+            "Saloons fetched successfully"
+        )
+    );
+});
+
+const getSaloonDetailsForCustomer = asyncHandler(async (req, res) => {
+    const { saloonId } = req.params;
+
+    if (!mongoose.isValidObjectId(saloonId)) {
+        throw new ApiError(400, "Invalid saloon id");
+    }
+
+    const saloon = await Saloon.findById(saloonId)
+        .select(customerSaloonProjection)
+        .lean();
+
+    if (!saloon) {
+        throw new ApiError(404, "Saloon not found");
+    }
+
+    const services = await Service.find({ saloon_id: saloonId })
+        .select(customerServiceProjection)
+        .sort({ is_available: -1, name: 1 })
+        .lean();
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                saloon,
+                services,
+            },
+            "Saloon details fetched successfully"
+        )
+    );
+});
+
+const getBarbersForSelectedSaloon = asyncHandler(async (req, res) => {
+    const { saloonId } = req.params;
+
+    if (!mongoose.isValidObjectId(saloonId)) {
+        throw new ApiError(400, "Invalid saloon id");
+    }
+
+    const saloon = await Saloon.findById(saloonId)
+        .select(customerSaloonProjection)
+        .lean();
+
+    if (!saloon) {
+        throw new ApiError(404, "Saloon not found");
+    }
+
+    const barbers = await Barber.find({ saloon_id: saloonId })
+        .select(customerBarberProjection)
+        .sort({ is_on_duty: -1, name: 1 })
+        .lean();
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                saloon,
+                barbers,
+            },
+            "Barbers fetched successfully"
+        )
+    );
+});
+
+const getCustomersPresentInBatchWindow = asyncHandler(async (req, res) => {
+    const { batchWindowId } = req.params;
+
+    if (!mongoose.isValidObjectId(batchWindowId)) {
+        throw new ApiError(400, "Invalid batch window id");
+    }
+
+    const batchWindow = await BatchWindow.findById(batchWindowId)
+        .populate("saloon_id", customerSaloonProjection)
+        .lean();
+
+    if (!batchWindow) {
+        throw new ApiError(404, "Batch window not found");
+    }
+
+    const bookings = await Booking.find({
+        batch_window_id: batchWindowId,
+        payment_status: "paid",
+        status: { $in: ACTIVE_QUEUE_BOOKING_STATUSES },
+    })
+        .populate("customer_id", "name email phone")
+        .populate("barber_id", "name phone is_on_duty")
+        .sort({ queue_position: 1, booked_at: 1, createdAt: 1 })
+        .lean();
+
+    const customers = bookings.map((booking) => ({
+        booking_id: booking._id,
+        queue_position: booking.queue_position,
+        status: booking.status,
+        payment_status: booking.payment_status,
+        estimated_total_time: booking.estimated_total_time,
+        amount: booking.amount || 0,
+        booked_at: booking.booked_at,
+        customer: booking.customer_id,
+        barber: booking.barber_id,
+    }));
+
+    const activeQueueCount = customers.filter((customer) =>
+        ACTIVE_QUEUE_BOOKING_STATUSES.includes(customer.status)
+    ).length;
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                batchWindow,
+                customers,
+                totals: {
+                    totalPaidCustomers: customers.length,
+                    activeQueueCount,
+                },
+            },
+            "Batch window customers fetched successfully"
+        )
+    );
+});
+
+const createPaidBookingAndAddToQueue = asyncHandler(async (req, res) => {
+    const batchWindowId = req.body?.batch_window_id || req.body?.batchWindowId;
+    const barberId = req.body?.barber_id || req.body?.barberId;
+    const serviceId = req.body?.service_id || req.body?.serviceId || null;
+    const estimatedTotalTimeInput =
+        req.body?.estimated_total_time ?? req.body?.estimatedTotalTime;
+    const amountInput =
+        req.body?.amount ??
+        req.body?.total_amount ??
+        req.body?.totalAmount ??
+        req.body?.price;
+    const paymentMethod =
+        req.body?.payment_method || req.body?.paymentMethod || "cash";
+    const transactionReference =
+        req.body?.transaction_reference || req.body?.transactionReference || null;
+    const customerId = req.user?._id;
+
+    if (!customerId) {
+        throw new ApiError(401, "Unauthorized customer request");
+    }
+
+    if (!mongoose.isValidObjectId(batchWindowId) || !mongoose.isValidObjectId(barberId)) {
+        throw new ApiError(400, "Valid batch window id and barber id are required");
+    }
+
+    if (serviceId && !mongoose.isValidObjectId(serviceId)) {
+        throw new ApiError(400, "Invalid service id");
+    }
+
+    const batchWindow = await BatchWindow.findById(batchWindowId);
+
+    if (!batchWindow) {
+        throw new ApiError(404, "Batch window not found");
+    }
+
+    if (batchWindow.status !== "open") {
+        throw new ApiError(409, "This batch window is not open for booking");
+    }
+
+    const barber = await Barber.findOne({
+        _id: barberId,
+        saloon_id: batchWindow.saloon_id,
+    })
+        .select(customerBarberProjection)
+        .lean();
+
+    if (!barber) {
+        throw new ApiError(404, "Barber not found for the selected saloon");
+    }
+
+    if (!barber.is_on_duty) {
+        throw new ApiError(409, "Selected barber is currently off duty");
+    }
+
+    let service = null;
+
+    if (serviceId) {
+        service = await Service.findOne({
+            _id: serviceId,
+            saloon_id: batchWindow.saloon_id,
+            is_available: true,
+        })
+            .select(customerServiceProjection)
+            .lean();
+
+        if (!service) {
+            throw new ApiError(404, "Service not found for the selected saloon");
+        }
+    }
+
+    const estimatedTotalTime = service
+        ? Number(service.duration)
+        : Number(estimatedTotalTimeInput);
+    const amount = service ? Number(service.price) : Number(amountInput);
+
+    if (!Number.isFinite(estimatedTotalTime) || estimatedTotalTime <= 0) {
+        throw new ApiError(400, "estimated_total_time must be a positive number");
+    }
+
+    if (!Number.isFinite(amount) || amount < 0) {
+        throw new ApiError(400, "amount must be a valid non-negative number");
+    }
+
+    const existingActiveBooking = await Booking.findOne({
+        customer_id: customerId,
+        batch_window_id: batchWindowId,
+        payment_status: "paid",
+        status: { $in: ACTIVE_QUEUE_BOOKING_STATUSES },
+    })
+        .select("_id")
+        .lean();
+
+    if (existingActiveBooking) {
+        throw new ApiError(409, "Customer already has an active booking in this batch window");
+    }
+
+    const updatedBookedMinutes =
+        Number(batchWindow.booked_minutes || 0) + estimatedTotalTime;
+
+    if (updatedBookedMinutes > Number(batchWindow.total_capacity_minutes || 0)) {
+        throw new ApiError(409, "Selected batch window does not have enough capacity");
+    }
+
+    const queuePosition = await getNextQueuePosition({
+        batchWindowId,
+        barberId,
+    });
+
+    const booking = await Booking.create({
+        customer_id: customerId,
+        batch_window_id: batchWindowId,
+        barber_id: barberId,
+        service_id: service?._id || null,
+        estimated_total_time: estimatedTotalTime,
+        amount,
+        payment_status: "paid",
+        queue_position: queuePosition,
+        queue_joined_at: new Date(),
+        status: "scheduled",
+    });
+
+    let payment = null;
+
+    try {
+        payment = await Payment.create({
+            booking_id: booking._id,
+            customer_id: customerId,
+            batch_window_id: batchWindowId,
+            saloon_id: batchWindow.saloon_id,
+            amount,
+            payment_method: paymentMethod,
+            transaction_reference: transactionReference,
+            status: "paid",
+            paid_at: new Date(),
+        });
+
+        batchWindow.booked_minutes = updatedBookedMinutes;
+        await batchWindow.save();
+    } catch (error) {
+        if (payment?._id) {
+            await Payment.findByIdAndDelete(payment._id);
+        }
+
+        await Booking.findByIdAndDelete(booking._id);
+        throw error;
+    }
+
+    const populatedBooking = await Booking.findById(booking._id)
+        .populate("customer_id", "name email phone")
+        .populate("barber_id", "name phone is_on_duty")
+        .populate("batch_window_id", "saloon_id date start_time end_time status")
+        .populate("service_id", customerServiceProjection)
+        .lean();
+
+    return res.status(201).json(
+        new ApiResponse(
+            201,
+            {
+                booking: populatedBooking,
+                payment,
+                queue: {
+                    position: queuePosition,
+                    customersAhead: Math.max(0, queuePosition - 1),
+                },
+            },
+            "Paid booking added to queue successfully"
+        )
+    );
+});
+
 export const registerCustomer = customerControllers.register;
 export const loginCustomer = customerControllers.login;
 export const refreshCustomerAccessToken = customerControllers.refreshAccessToken;
 export const logoutCustomer = customerControllers.logout;
 export const getCurrentCustomer = customerControllers.getCurrentUser;
+export {
+    createPaidBookingAndAddToQueue,
+    getBarbersForSelectedSaloon,
+    getCustomersPresentInBatchWindow,
+    getSaloonsForCustomers,
+    getSaloonDetailsForCustomer,
+};

@@ -12,12 +12,8 @@ import {
     sanitizeUser,
 } from "../utils/auth.utils.js";
 
-const createAuthControllers = ({
-    Model,
-    accountType,
-    registrationRequiredFields,
-    buildRegistrationPayload,
-}) => {
+const createAuthControllers = ({ Model, accountType, registrationRequiredFields, buildRegistrationPayload,}) => {
+    
     const register = asyncHandler(async (req, res) => {
         const payload = buildRegistrationPayload(req.body);
         const missingFields = registrationRequiredFields.filter((field) => {

@@ -5,6 +5,7 @@ import {
     logoutBarber,
     refreshBarberAccessToken,
     registerBarber,
+    updateCurrentBookedCustomerStatus,
 } from "../controllers/barber.controller.js";
 import { verifyBarberJWT } from "../middlewares/auth.middleware.js";
 
@@ -15,5 +16,6 @@ router.post("/login", loginBarber);
 router.post("/refresh-token", refreshBarberAccessToken);
 router.post("/logout", verifyBarberJWT, logoutBarber);
 router.get("/me", verifyBarberJWT, getCurrentBarber);
+router.patch("/bookings/:bookingId/status", verifyBarberJWT, updateCurrentBookedCustomerStatus);
 
 export default router;

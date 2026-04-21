@@ -16,9 +16,33 @@ const BookingSchema = new mongoose.Schema({
         ref: 'Barber',
         required: true,
     },
+    service_id: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Service',
+        default: null,
+    },
     estimated_total_time: {
         type: Number,
         required: true,
+    },
+    amount: {
+        type: Number,
+        default: 0,
+        min: 0,
+    },
+    payment_status: {
+        type: String,
+        enum: ['pending', 'paid', 'failed', 'refunded'],
+        default: 'pending',
+    },
+    queue_position: {
+        type: Number,
+        default: null,
+        min: 1,
+    },
+    queue_joined_at: {
+        type: Date,
+        default: null,
     },
     status: {
         type: String,
@@ -30,5 +54,19 @@ const BookingSchema = new mongoose.Schema({
         default: Date.now,
     },
 }, { timestamps: true });
+
+BookingSchema.index({
+    batch_window_id: 1,
+    barber_id: 1,
+    payment_status: 1,
+    status: 1,
+    queue_position: 1,
+});
+
+BookingSchema.index({
+    customer_id: 1,
+    batch_window_id: 1,
+    status: 1,
+});
 
 export const Booking = mongoose.model('Booking', BookingSchema);
