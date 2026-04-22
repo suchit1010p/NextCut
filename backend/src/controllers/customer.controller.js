@@ -33,17 +33,88 @@ const customerServiceProjection =
 const customerBarberProjection =
     "_id name phone saloon_id is_on_duty createdAt updatedAt";
 
+const getStartOfDay = (date) => {
+    const nextDate = new Date(date);
+    nextDate.setHours(0, 0, 0, 0);
+    return nextDate;
+};
+
+const getEndOfDay = (date) => {
+    const nextDate = new Date(date);
+    nextDate.setHours(23, 59, 59, 999);
+    return nextDate;
+};
+
 const getSaloonsForCustomers = asyncHandler(async (req, res) => {
     const saloons = await Saloon.find({})
         .select(customerSaloonProjection)
         .sort({ createdAt: -1 })
         .lean();
 
+    const saloonIds = saloons.map((saloon) => saloon._id);
+    const currentDate = new Date();
+    const validSlots = saloonIds.length
+        ? await BatchWindow.find({
+            saloon_id: { $in: saloonIds },
+            end_time: { $gte: currentDate },
+        })
+            .sort({ start_time: 1, createdAt: -1 })
+            .lean()
+        : [];
+
+    const slotBySaloonId = new Map();
+
+    validSlots.forEach((slot) => {
+        const saloonId = String(slot.saloon_id);
+
+        if (!slotBySaloonId.has(saloonId)) {
+            slotBySaloonId.set(saloonId, slot);
+        }
+    });
+
+    const saloonsWithSlotSummary = saloons.map((saloon) => {
+        const slot = slotBySaloonId.get(String(saloon._id)) || null;
+
+        if (!slot) {
+            return {
+                ...saloon,
+                slotSummary: null,
+            };
+        }
+
+        const startTime = new Date(slot.start_time);
+        const endTime = new Date(slot.end_time);
+        const isActive = currentDate >= startTime && currentDate <= endTime;
+        const remainingMinutes = Math.max(
+            0,
+            Math.ceil((endTime.getTime() - currentDate.getTime()) / 60000)
+        );
+        const bookedMinutes = Number(slot.booked_minutes || 0);
+        const totalCapacityMinutes = Number(slot.total_capacity_minutes || 0);
+        const availableMinutes = Math.max(0, totalCapacityMinutes - bookedMinutes);
+
+        return {
+            ...saloon,
+            slotSummary: {
+                _id: slot._id,
+                status: slot.status,
+                date: slot.date,
+                start_time: slot.start_time,
+                end_time: slot.end_time,
+                total_capacity_minutes: totalCapacityMinutes,
+                booked_minutes: bookedMinutes,
+                available_minutes: availableMinutes,
+                remaining_minutes: remainingMinutes,
+                timing_state: isActive ? "active" : "upcoming",
+            },
+        };
+    });
+
     return res.status(200).json(
         new ApiResponse(
             200,
             {
-                saloons,
+                saloons: saloonsWithSlotSummary,
             },
             "Saloons fetched successfully"
         )
@@ -70,12 +141,20 @@ const getSaloonDetailsForCustomer = asyncHandler(async (req, res) => {
         .sort({ is_available: -1, name: 1 })
         .lean();
 
+    const slots = await BatchWindow.find({
+        saloon_id: saloonId,
+        end_time: { $gte: new Date() },
+    })
+        .sort({ start_time: 1, createdAt: 1 })
+        .lean();
+
     return res.status(200).json(
         new ApiResponse(
             200,
             {
                 saloon,
                 services,
+                slots,
             },
             "Saloon details fetched successfully"
         )
@@ -175,6 +254,7 @@ const createPaidBookingAndAddToQueue = asyncHandler(async (req, res) => {
     const batchWindowId = req.body?.batch_window_id || req.body?.batchWindowId;
     const barberId = req.body?.barber_id || req.body?.barberId;
     const serviceId = req.body?.service_id || req.body?.serviceId || null;
+    const serviceIdsInput = req.body?.service_ids || req.body?.serviceIds || [];
     const estimatedTotalTimeInput =
         req.body?.estimated_total_time ?? req.body?.estimatedTotalTime;
     const amountInput =
@@ -196,7 +276,19 @@ const createPaidBookingAndAddToQueue = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Valid batch window id and barber id are required");
     }
 
-    if (serviceId && !mongoose.isValidObjectId(serviceId)) {
+    const normalizedServiceIds = Array.isArray(serviceIdsInput)
+        ? serviceIdsInput.filter(Boolean)
+        : serviceIdsInput
+            ? [serviceIdsInput]
+            : [];
+
+    if (serviceId) {
+        normalizedServiceIds.push(serviceId);
+    }
+
+    const uniqueServiceIds = [...new Set(normalizedServiceIds.map((value) => String(value)))];
+
+    if (uniqueServiceIds.some((value) => !mongoose.isValidObjectId(value))) {
         throw new ApiError(400, "Invalid service id");
     }
 
@@ -225,26 +317,28 @@ const createPaidBookingAndAddToQueue = asyncHandler(async (req, res) => {
         throw new ApiError(409, "Selected barber is currently off duty");
     }
 
-    let service = null;
+    let services = [];
 
-    if (serviceId) {
-        service = await Service.findOne({
-            _id: serviceId,
+    if (uniqueServiceIds.length) {
+        services = await Service.find({
+            _id: { $in: uniqueServiceIds },
             saloon_id: batchWindow.saloon_id,
             is_available: true,
         })
             .select(customerServiceProjection)
             .lean();
 
-        if (!service) {
-            throw new ApiError(404, "Service not found for the selected saloon");
+        if (services.length !== uniqueServiceIds.length) {
+            throw new ApiError(404, "One or more selected services were not found for this saloon");
         }
     }
 
-    const estimatedTotalTime = service
-        ? Number(service.duration)
+    const estimatedTotalTime = services.length
+        ? services.reduce((sum, service) => sum + Number(service.duration || 0), 0)
         : Number(estimatedTotalTimeInput);
-    const amount = service ? Number(service.price) : Number(amountInput);
+    const amount = services.length
+        ? services.reduce((sum, service) => sum + Number(service.price || 0), 0)
+        : Number(amountInput);
 
     if (!Number.isFinite(estimatedTotalTime) || estimatedTotalTime <= 0) {
         throw new ApiError(400, "estimated_total_time must be a positive number");
@@ -283,7 +377,8 @@ const createPaidBookingAndAddToQueue = asyncHandler(async (req, res) => {
         customer_id: customerId,
         batch_window_id: batchWindowId,
         barber_id: barberId,
-        service_id: service?._id || null,
+        service_id: services[0]?._id || null,
+        service_ids: services.map((service) => service._id),
         estimated_total_time: estimatedTotalTime,
         amount,
         payment_status: "paid",
@@ -323,6 +418,7 @@ const createPaidBookingAndAddToQueue = asyncHandler(async (req, res) => {
         .populate("barber_id", "name phone is_on_duty")
         .populate("batch_window_id", "saloon_id date start_time end_time status")
         .populate("service_id", customerServiceProjection)
+        .populate("service_ids", customerServiceProjection)
         .lean();
 
     return res.status(201).json(

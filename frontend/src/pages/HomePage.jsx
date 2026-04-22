@@ -1,0 +1,153 @@
+import React, { useState, useEffect } from 'react';
+import SalonCard from '../components/SalonCard';
+import { motion } from 'framer-motion';
+import { MapPin, Navigation } from 'lucide-react';
+import { useSearch } from '../context/SearchContext';
+import { getSaloons } from '../services/saloonService';
+
+const MOCK_FALLBACK = [
+  {
+    id: 1,
+    name: "Elite Studio & Spa",
+    image: "/images/salon1.png",
+    rating: 4.9,
+    address: "123 Platinum Ave, Downtown",
+    distance: 0.8,
+    closingTime: "9:00 PM",
+    startingPrice: 45,
+    featured: true
+  },
+  {
+    id: 2,
+    name: "Classic Grooming Co.",
+    image: "/images/salon2.png",
+    rating: 4.7,
+    address: "45 Heritage Blvd, Midtown",
+    distance: 1.2,
+    closingTime: "8:30 PM",
+    startingPrice: 30,
+    featured: false
+  },
+  {
+    id: 3,
+    name: "Azure Beauty Lounge",
+    image: "/images/salon3.png",
+    rating: 4.8,
+    address: "88 Serenity Lane, Uptown",
+    distance: 2.1,
+    closingTime: "10:00 PM",
+    startingPrice: 55,
+    featured: false
+  }
+];
+
+const HomePage = () => {
+  const [saloons, setSaloons] = useState([]);
+  const [userLocation, setUserLocation] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const { searchQuery } = useSearch();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const data = await getSaloons();
+        if (data && data.length > 0) {
+          const mappedSaloons = data.map(s => ({
+            id: s._id,
+            name: s.name,
+            image: s.imageUrl || "/images/salon1.png",
+            rating: 4.5 + (Math.random() * 0.5),
+            address: s.location || "Nearby",
+            distance: (Math.random() * 5).toFixed(1),
+            closingTime: s.openingHours?.close || "9:00 PM",
+            startingPrice: 30,
+            featured: s.slotSummary?.timing_state === "active"
+          }));
+          setSaloons(mappedSaloons);
+        } else {
+          setSaloons(MOCK_FALLBACK);
+        }
+      } catch (error) {
+        console.error("Failed to fetch saloons:", error);
+        setSaloons(MOCK_FALLBACK);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+    setUserLocation("San Francisco, CA");
+  }, []);
+
+  const filteredSalons = saloons.filter(salon => 
+    salon.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    salon.address.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  return (
+    <div className="pt-28 pb-20 px-6 md:px-12 max-w-7xl mx-auto">
+      {/* Hero Section */}
+      <section className="mb-16">
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          className="flex items-center gap-2 text-brand-gold font-bold mb-4"
+        >
+          <Navigation size={18} />
+          <span>FIND YOUR BEST LOOK</span>
+        </motion.div>
+        
+        <motion.h1
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="text-5xl md:text-7xl font-black mb-8 leading-tight"
+        >
+          Luxury Styling <br />
+          <span className="text-brand-gold">Near You.</span>
+        </motion.h1>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.3 }}
+          className="flex items-center gap-3 p-4 glass rounded-2xl w-fit"
+        >
+          <div className="w-10 h-10 rounded-full bg-brand-gold/10 flex items-center justify-center text-brand-gold">
+            <MapPin size={20} />
+          </div>
+          <div>
+            <p className="text-xs text-gray-400 font-medium">YOUR CURRENT LOCATION</p>
+            <p className="font-bold">{loading ? "Detecting location..." : userLocation}</p>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* Salons Grid */}
+      <section>
+        <div className="flex items-end justify-between mb-8">
+          <div>
+            <h2 className="text-3xl font-bold mb-2">Nearby Salons</h2>
+            <p className="text-gray-500">Hand-picked salons for premium service</p>
+          </div>
+          <button className="text-brand-gold font-bold text-sm hover:underline">View All</button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {filteredSalons.length > 0 ? (
+            filteredSalons.map((salon) => (
+              <SalonCard key={salon.id} salon={salon} />
+            ))
+          ) : (
+            <div className="col-span-full py-20 text-center">
+              <p className="text-xl font-bold mb-2">No salons found</p>
+              <p className="text-gray-500">Try searching for something else</p>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export default HomePage;

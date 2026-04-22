@@ -1,50 +1,39 @@
-import { NavLink, Route, Routes } from "react-router-dom";
-import HomePage from "./customers/HomePage";
-import BarberBookingsPage from "./barbers/BarberBookingsPage";
-import OwnerDashboardPage from "./owners/OwnerDashboardPage";
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
+import { SearchProvider } from './context/SearchContext';
+import Navbar from './components/Navbar';
+import HomePage from './pages/HomePage';
+import AuthPage from './pages/AuthPage';
+
+const Layout = ({ children }) => {
+  const location = useLocation();
+  const showNavbar = location.pathname !== '/auth';
+
+  return (
+    <div className="min-h-screen bg-[#fdfcfb] dark:bg-[#0a0a0a] text-[#121212] dark:text-[#fdfcfb] transition-colors duration-300">
+      {showNavbar && <Navbar />}
+      <main>
+        {children}
+      </main>
+    </div>
+  );
+};
 
 function App() {
   return (
-    <main className="app-shell">
-      <header className="site-header">
-        <div>
-          <p className="eyebrow">NextCut</p>
-          <h1>Find saloons, manage queues, and run the shop.</h1>
-          <p className="header-copy">
-            The frontend is now split into customer, barber, and owner sections,
-            with a searchable home page and a dedicated barber bookings screen.
-          </p>
-        </div>
-
-        <nav className="site-nav" aria-label="Primary">
-          <NavLink
-            to="/"
-            className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}
-            end
-          >
-            Home
-          </NavLink>
-          <NavLink
-            to="/barbers"
-            className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}
-          >
-            Barber
-          </NavLink>
-          <NavLink
-            to="/owners"
-            className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}
-          >
-            Owner
-          </NavLink>
-        </nav>
-      </header>
-
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/barbers" element={<BarberBookingsPage />} />
-        <Route path="/owners" element={<OwnerDashboardPage />} />
-      </Routes>
-    </main>
+    <ThemeProvider>
+      <SearchProvider>
+        <Router>
+          <Layout>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/auth" element={<AuthPage />} />
+            </Routes>
+          </Layout>
+        </Router>
+      </SearchProvider>
+    </ThemeProvider>
   );
 }
 

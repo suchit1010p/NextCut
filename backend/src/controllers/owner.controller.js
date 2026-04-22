@@ -52,6 +52,72 @@ const getBookingAmount = (booking) => {
     return parsedAmount ?? 0;
 };
 
+const getOwnerOverview = asyncHandler(async (req, res) => {
+    const ownerId = getOwnerId(req);
+
+    if (!ownerId) {
+        throw new ApiError(401, "Unauthorized owner request");
+    }
+
+    const saloons = await Saloon.find({ owner_id: ownerId })
+        .sort({ createdAt: -1 })
+        .lean();
+
+    const saloonIds = saloons.map((saloon) => saloon._id);
+
+    const [services, assignedBarbers, availableBarbers] = await Promise.all([
+        saloonIds.length
+            ? Service.find({ saloon_id: { $in: saloonIds } }).sort({ name: 1 }).lean()
+            : [],
+        saloonIds.length
+            ? Barber.find({ saloon_id: { $in: saloonIds } })
+                .select("_id name email phone saloon_id is_on_duty createdAt updatedAt")
+                .sort({ name: 1 })
+                .lean()
+            : [],
+        Barber.find({
+            $or: [
+                { saloon_id: null },
+                { saloon_id: { $exists: false } },
+            ],
+        })
+            .select("_id name email phone saloon_id is_on_duty createdAt updatedAt")
+            .sort({ name: 1 })
+            .lean(),
+    ]);
+
+    const servicesBySaloon = services.reduce((accumulator, service) => {
+        const saloonId = String(service.saloon_id);
+        accumulator[saloonId] = accumulator[saloonId] || [];
+        accumulator[saloonId].push(service);
+        return accumulator;
+    }, {});
+
+    const barbersBySaloon = assignedBarbers.reduce((accumulator, barber) => {
+        const saloonId = String(barber.saloon_id);
+        accumulator[saloonId] = accumulator[saloonId] || [];
+        accumulator[saloonId].push(barber);
+        return accumulator;
+    }, {});
+
+    const overview = saloons.map((saloon) => ({
+        ...saloon,
+        services: servicesBySaloon[String(saloon._id)] || [],
+        barbers: barbersBySaloon[String(saloon._id)] || [],
+    }));
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                saloons: overview,
+                availableBarbers,
+            },
+            "Owner overview fetched successfully"
+        )
+    );
+});
+
 const createSaloon = asyncHandler(async (req, res) => {
     const {
         name,
@@ -93,6 +159,46 @@ const createSaloon = asyncHandler(async (req, res) => {
         new ApiResponse(201, {
             saloon,
         }, "Saloon created successfully")
+    );
+});
+
+const updateSaloonDetails = asyncHandler(async (req, res) => {
+    const { saloonId } = req.params;
+
+    if (!mongoose.isValidObjectId(saloonId)) {
+        throw new ApiError(400, "Invalid saloon id");
+    }
+
+    const saloon = await Saloon.findOne({
+        _id: saloonId,
+        owner_id: getOwnerId(req),
+    });
+
+    if (!saloon) {
+        throw new ApiError(404, "Saloon not found for this owner");
+    }
+
+    const nextImageUrl = req.body?.imageUrl ?? req.body?.image_url;
+    const nextImageKey = req.body?.imageKey ?? req.body?.image_key;
+
+    if (nextImageUrl === undefined && nextImageKey === undefined) {
+        throw new ApiError(400, "At least one saloon field is required");
+    }
+
+    if (nextImageUrl !== undefined) {
+        saloon.imageUrl = String(nextImageUrl || "").trim() || null;
+    }
+
+    if (nextImageKey !== undefined) {
+        saloon.imageKey = String(nextImageKey || "").trim() || null;
+    }
+
+    await saloon.save();
+
+    return res.status(200).json(
+        new ApiResponse(200, {
+            saloon,
+        }, "Saloon updated successfully")
     );
 });
 
@@ -155,6 +261,54 @@ const addServiceToSaloon = asyncHandler(async (req, res) => {
     );
 });
 
+const updateServiceInSaloon = asyncHandler(async (req, res) => {
+    const { saloonId, serviceId } = req.params;
+
+    if (!mongoose.isValidObjectId(saloonId) || !mongoose.isValidObjectId(serviceId)) {
+        throw new ApiError(400, "Invalid saloon id or service id");
+    }
+
+    const saloon = await Saloon.findOne({
+        _id: saloonId,
+        owner_id: getOwnerId(req),
+    });
+
+    if (!saloon) {
+        throw new ApiError(404, "Saloon not found for this owner");
+    }
+
+    const service = await Service.findOne({
+        _id: serviceId,
+        saloon_id: saloonId,
+    });
+
+    if (!service) {
+        throw new ApiError(404, "Service not found in this saloon");
+    }
+
+    const nextPrice = req.body?.price;
+
+    if (nextPrice === undefined) {
+        throw new ApiError(400, "price is required");
+    }
+
+    const parsedPrice = Number(nextPrice);
+
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        throw new ApiError(400, "price must be a valid non-negative number");
+    }
+
+    service.price = parsedPrice;
+    await service.save();
+
+    return res.status(200).json(
+        new ApiResponse(200, {
+            service,
+            saloon,
+        }, "Service price updated successfully")
+    );
+});
+
 const assignBarberToSaloon = asyncHandler(async (req, res) => {
     const { saloonId, barberId } = req.params;
 
@@ -179,11 +333,10 @@ const assignBarberToSaloon = asyncHandler(async (req, res) => {
     }
 
     if (barber.saloon_id && String(barber.saloon_id) !== saloonId) {
-        const currentSaloon = await Saloon.findById(barber.saloon_id);
-
-        if (currentSaloon && String(currentSaloon.owner_id) !== ownerId) {
-            throw new ApiError(403, "Barber is already assigned to another owner's saloon");
-        }
+        throw new ApiError(
+            409,
+            "Barber is already assigned to another saloon. Remove the current assignment first"
+        );
     }
 
     barber.saloon_id = saloon._id;
@@ -203,6 +356,87 @@ const assignBarberToSaloon = asyncHandler(async (req, res) => {
             barber: sanitizeUser(barber),
             saloon,
         }, "Barber assigned to saloon successfully")
+    );
+});
+
+const updateAssignedBarberInSaloon = asyncHandler(async (req, res) => {
+    const { saloonId, barberId } = req.params;
+
+    if (!mongoose.isValidObjectId(saloonId) || !mongoose.isValidObjectId(barberId)) {
+        throw new ApiError(400, "Invalid saloon id or barber id");
+    }
+
+    const saloon = await Saloon.findOne({
+        _id: saloonId,
+        owner_id: getOwnerId(req),
+    });
+
+    if (!saloon) {
+        throw new ApiError(404, "Saloon not found for this owner");
+    }
+
+    const barber = await Barber.findById(barberId);
+
+    if (!barber || String(barber.saloon_id || "") !== saloonId) {
+        throw new ApiError(404, "Assigned barber not found in this saloon");
+    }
+
+    const hasIsOnDuty =
+        typeof req.body?.is_on_duty === "boolean" || typeof req.body?.isOnDuty === "boolean";
+
+    if (!hasIsOnDuty) {
+        throw new ApiError(400, "At least one updatable field is required");
+    }
+
+    if (typeof req.body?.is_on_duty === "boolean") {
+        barber.is_on_duty = req.body.is_on_duty;
+    }
+
+    if (typeof req.body?.isOnDuty === "boolean") {
+        barber.is_on_duty = req.body.isOnDuty;
+    }
+
+    await barber.save();
+
+    return res.status(200).json(
+        new ApiResponse(200, {
+            barber: sanitizeUser(barber),
+            saloon,
+        }, "Barber status updated successfully")
+    );
+});
+
+const unassignBarberFromSaloon = asyncHandler(async (req, res) => {
+    const { saloonId, barberId } = req.params;
+
+    if (!mongoose.isValidObjectId(saloonId) || !mongoose.isValidObjectId(barberId)) {
+        throw new ApiError(400, "Invalid saloon id or barber id");
+    }
+
+    const saloon = await Saloon.findOne({
+        _id: saloonId,
+        owner_id: getOwnerId(req),
+    });
+
+    if (!saloon) {
+        throw new ApiError(404, "Saloon not found for this owner");
+    }
+
+    const barber = await Barber.findById(barberId);
+
+    if (!barber || String(barber.saloon_id || "") !== saloonId) {
+        throw new ApiError(404, "Assigned barber not found in this saloon");
+    }
+
+    barber.saloon_id = null;
+    barber.is_on_duty = false;
+    await barber.save();
+
+    return res.status(200).json(
+        new ApiResponse(200, {
+            barber: sanitizeUser(barber),
+            saloon,
+        }, "Barber removed from saloon successfully")
     );
 });
 
@@ -326,7 +560,12 @@ export const logoutOwner = ownerControllers.logout;
 export const getCurrentOwner = ownerControllers.getCurrentUser;
 export {
     createSaloon,
+    updateSaloonDetails,
     addServiceToSaloon,
+    updateServiceInSaloon,
     assignBarberToSaloon,
+    updateAssignedBarberInSaloon,
+    unassignBarberFromSaloon,
     getOwnerBookingsAndDailyEarnings,
+    getOwnerOverview,
 };

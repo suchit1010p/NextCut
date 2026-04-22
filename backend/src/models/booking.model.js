@@ -21,6 +21,13 @@ const BookingSchema = new mongoose.Schema({
         ref: 'Service',
         default: null,
     },
+    service_ids: {
+        type: [{
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'Service',
+        }],
+        default: [],
+    },
     estimated_total_time: {
         type: Number,
         required: true,

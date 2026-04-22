@@ -14,13 +14,12 @@ const getRefreshTokenExpiry = () =>
     process.env.REFRESH_TOKEN_EXPIRY || "7d";
 
 const applyAuthModelHelpers = (schema, accountType) => {
-    schema.pre("save", async function savePassword(next) {
+    schema.pre("save", async function savePassword() {
         if (!this.isModified("password")) {
-            return next();
+            return;
         }
 
         this.password = await bcrypt.hash(this.password, 10);
-        next();
     });
 
     schema.methods.isPasswordCorrect = async function isPasswordCorrect(password) {
