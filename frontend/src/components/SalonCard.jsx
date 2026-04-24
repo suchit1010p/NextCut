@@ -1,14 +1,18 @@
 import React from 'react';
 import { Star, MapPin, Clock } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 
 const SalonCard = ({ salon }) => {
+  const navigate = useNavigate();
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       whileHover={{ y: -10 }}
+      onClick={() => navigate(`/saloon/${salon.id}`)}
       className="glass-card rounded-3xl overflow-hidden group cursor-pointer"
     >
       <div className="relative h-48 sm:h-56 overflow-hidden">
@@ -17,24 +21,24 @@ const SalonCard = ({ salon }) => {
           alt={salon.name}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
         />
-        <div className="absolute top-4 right-4 bg-white/90 dark:bg-black/80 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1">
-          <Star size={14} className="fill-brand-gold text-brand-gold" />
-          <span>{salon.rating}</span>
+        <div className="absolute top-4 right-4 bg-white/90 dark:bg-slate-800/90 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm">
+          <Star size={14} className="fill-brand-primary text-brand-primary" />
+          <span>{salon.rating?.toFixed(1) || '4.5'}</span>
         </div>
         {salon.featured && (
-          <div className="absolute top-4 left-4 bg-brand-gold text-white px-3 py-1 rounded-full text-xs font-bold">
-            Featured
+          <div className="absolute top-4 left-4 bg-brand-secondary text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg shadow-brand-secondary/20">
+            Premium
           </div>
         )}
       </div>
 
       <div className="p-6">
-        <h3 className="text-xl font-bold mb-2 group-hover:text-brand-gold transition-colors">{salon.name}</h3>
+        <h3 className="text-xl font-bold mb-2 group-hover:text-brand-primary transition-colors">{salon.name}</h3>
         
         <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-4">
           <MapPin size={14} />
-          <span>{salon.address}</span>
-          <span className="text-brand-gold font-medium ml-auto">{salon.distance} km</span>
+          <span className="truncate flex-1">{salon.address}</span>
+          <span className="text-brand-secondary font-medium ml-auto whitespace-nowrap">{salon.distance} km</span>
         </div>
 
         <div className="flex items-center gap-4 text-xs font-medium py-3 border-t border-white/10">
@@ -42,12 +46,12 @@ const SalonCard = ({ salon }) => {
             <Clock size={14} />
             <span>Open until {salon.closingTime}</span>
           </div>
-          <div className="ml-auto text-brand-gold">
+          <div className="ml-auto text-brand-primary font-bold">
             Starts at ${salon.startingPrice}
           </div>
         </div>
 
-        <button className="w-full mt-4 py-3 rounded-xl bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-bold text-sm opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all">
+        <button className="w-full mt-4 py-3 rounded-xl bg-brand-primary text-white font-bold text-sm opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all shadow-lg shadow-brand-primary/30">
           Book Appointment
         </button>
       </div>
@@ -56,3 +60,4 @@ const SalonCard = ({ salon }) => {
 };
 
 export default SalonCard;
+

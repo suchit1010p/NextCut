@@ -91,10 +91,10 @@ const HomePage = () => {
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
-          className="flex items-center gap-2 text-brand-gold font-bold mb-4"
+          className="flex items-center gap-2 text-brand-primary font-bold mb-4"
         >
           <Navigation size={18} />
-          <span>FIND YOUR BEST LOOK</span>
+          <span>PRECISION & STYLE</span>
         </motion.div>
         
         <motion.h1
@@ -103,8 +103,8 @@ const HomePage = () => {
           transition={{ delay: 0.1 }}
           className="text-5xl md:text-7xl font-black mb-8 leading-tight"
         >
-          Luxury Styling <br />
-          <span className="text-brand-gold">Near You.</span>
+          Smart Grooming <br />
+          <span className="text-brand-secondary">Perfected.</span>
         </motion.h1>
 
         <motion.div
@@ -113,12 +113,12 @@ const HomePage = () => {
           transition={{ delay: 0.3 }}
           className="flex items-center gap-3 p-4 glass rounded-2xl w-fit"
         >
-          <div className="w-10 h-10 rounded-full bg-brand-gold/10 flex items-center justify-center text-brand-gold">
+          <div className="w-10 h-10 rounded-full bg-brand-primary/10 flex items-center justify-center text-brand-primary">
             <MapPin size={20} />
           </div>
           <div>
             <p className="text-xs text-gray-400 font-medium">YOUR CURRENT LOCATION</p>
-            <p className="font-bold">{loading ? "Detecting location..." : userLocation}</p>
+            <p className="font-bold text-brand-secondary">{loading ? "Detecting location..." : userLocation}</p>
           </div>
         </motion.div>
       </section>
@@ -130,7 +130,7 @@ const HomePage = () => {
             <h2 className="text-3xl font-bold mb-2">Nearby Salons</h2>
             <p className="text-gray-500">Hand-picked salons for premium service</p>
           </div>
-          <button className="text-brand-gold font-bold text-sm hover:underline">View All</button>
+          <button className="text-brand-primary font-bold text-sm hover:underline">View All</button>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

@@ -17,3 +17,13 @@ export const getSaloonDetails = async (saloonId) => {
     throw error;
   }
 };
+
+export const getBarbersForSaloon = async (saloonId) => {
+  try {
+    const response = await api.get(`/customers/saloons/${saloonId}/barbers`);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+

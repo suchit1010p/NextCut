@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Lock, User, Scissors, ArrowRight, Phone, Loader2 } from 'lucide-react';
-import { login, register } from '../services/authService';
+import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 
 const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const { login, register } = useAuth();
   const navigate = useNavigate();
 
   // Ensure smooth scroll if needed
@@ -46,11 +47,12 @@ const AuthPage = () => {
     }
   };
 
+
   return (
     <div className="min-h-screen py-12 flex items-center justify-center bg-[#fdfcfb] dark:bg-[#0a0a0a] relative overflow-x-hidden">
       {/* Background Decor */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-brand-gold/10 blur-[120px]" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-brand-gold/10 blur-[120px]" />
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-brand-primary/10 blur-[120px]" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-brand-secondary/10 blur-[120px]" />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -79,7 +81,7 @@ const AuthPage = () => {
         </div>
 
         <div className="text-center mb-10">
-          <div className="w-16 h-16 bg-brand-gold rounded-2xl mx-auto flex items-center justify-center text-white mb-4 shadow-lg shadow-brand-gold/20">
+          <div className="w-16 h-16 bg-brand-primary rounded-2xl mx-auto flex items-center justify-center text-white mb-4 shadow-lg shadow-brand-primary/20">
             <Scissors size={32} />
           </div>
           <h2 className="text-3xl font-black">{isLogin ? 'Welcome Back' : 'Create Account'}</h2>
@@ -164,7 +166,7 @@ const AuthPage = () => {
 
           {isLogin && (
             <div className="text-right">
-              <button type="button" className="text-sm font-bold text-brand-gold hover:underline">Forgot Password?</button>
+              <button type="button" className="text-sm font-bold text-brand-primary hover:underline">Forgot Password?</button>
             </div>
           )}
 
@@ -188,7 +190,7 @@ const AuthPage = () => {
             {isLogin ? "Don't have an account?" : "Already have an account?"}
             <button
               onClick={() => setIsLogin(!isLogin)}
-              className="ml-2 font-bold text-brand-gold hover:underline"
+              className="ml-2 font-bold text-brand-primary hover:underline"
             >
               {isLogin ? 'Join Now' : 'Log In'}
             </button>

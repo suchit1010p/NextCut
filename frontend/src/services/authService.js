@@ -25,3 +25,12 @@ export const logout = async () => {
     throw error;
   }
 };
+
+export const getMe = async () => {
+  try {
+    const response = await api.get('/customers/me');
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
