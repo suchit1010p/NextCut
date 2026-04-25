@@ -23,6 +23,7 @@ const SaloonDetailsPage = () => {
   
   const [selectedServices, setSelectedServices] = useState([]);
   const [selectedBarber, setSelectedBarber] = useState('general');
+  const [selectedSlot, setSelectedSlot] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [error, setError] = useState(null);
 
@@ -37,6 +38,10 @@ const SaloonDetailsPage = () => {
         setServices(detailsData.services);
         setSlots(detailsData.slots);
         setBarbers(barbersData.barbers);
+        
+        // Auto-select first open slot if available
+        const firstOpen = detailsData.slots.find(s => s.status === 'open');
+        if (firstOpen) setSelectedSlot(firstOpen._id);
       } catch (err) {
         console.error("Error fetching saloon details:", err);
         setError("Failed to load salon details. Please try again later.");
@@ -75,9 +80,14 @@ const SaloonDetailsPage = () => {
       return;
     }
 
-    const currentSlot = slots.find(s => s.status === 'open');
-    if (!currentSlot) {
-      alert("No open slots available for booking currently.");
+    if (!selectedSlot) {
+      alert("Please select a time slot");
+      return;
+    }
+
+    const slotObj = slots.find(s => s._id === selectedSlot);
+    if (slotObj.status !== 'open') {
+      alert("This slot is currently closed for bookings.");
       return;
     }
 
@@ -86,21 +96,17 @@ const SaloonDetailsPage = () => {
       
       let barberIdToUse = selectedBarber;
       if (selectedBarber === 'general') {
-        // Logic to allocate barber with lowest waiting time would normally be on backend,
-        // but here we need to provide a barberId for the API.
-        // For now, pick the first on-duty barber or let backend handle it if allowed.
-        // Based on backend code, barberId is required.
         const onDutyBarbers = barbers.filter(b => b.is_on_duty);
         if (onDutyBarbers.length === 0) {
           alert("No barbers currently on duty.");
           setSubmitting(false);
           return;
         }
-        barberIdToUse = onDutyBarbers[0]._id; // Simple fallback
+        barberIdToUse = onDutyBarbers[0]._id;
       }
 
       const bookingData = {
-        batch_window_id: currentSlot._id,
+        batch_window_id: selectedSlot,
         barber_id: barberIdToUse,
         service_ids: selectedServices.map(s => s._id),
         payment_method: paymentMethod,
@@ -108,9 +114,9 @@ const SaloonDetailsPage = () => {
         estimated_total_time: calculateDuration()
       };
 
-      await createBooking(bookingData);
-      alert("Booking successful!");
-      navigate('/profile');
+      const response = await createBooking(bookingData);
+      const bookingId = response.booking._id;
+      navigate(`/booking/${bookingId}`);
     } catch (err) {
       console.error("Booking error:", err);
       alert(err.response?.data?.message || "Failed to create booking. Please try again.");
@@ -118,6 +124,7 @@ const SaloonDetailsPage = () => {
       setSubmitting(false);
     }
   };
+
 
   if (loading) {
     return (
@@ -182,42 +189,76 @@ const SaloonDetailsPage = () => {
 
       <div className="max-w-7xl mx-auto px-6 md:px-12 mt-12 grid grid-cols-1 lg:grid-cols-3 gap-12">
         <div className="lg:col-span-2 space-y-12">
-          {/* Queue Status */}
+          {/* Time Slot Selection */}
           <section>
             <div className="flex items-center gap-3 mb-6">
               <div className="w-10 h-10 rounded-xl bg-brand-primary/10 flex items-center justify-center text-brand-primary">
-                <Users size={20} />
+                <Clock size={20} />
               </div>
-              <h2 className="text-2xl font-bold">Current Queue Status</h2>
+              <h2 className="text-2xl font-bold">Select Time Slot</h2>
             </div>
             
-            <div className="glass-card rounded-3xl p-6 bg-brand-primary/5 border-brand-primary/20">
-              {currentSlot ? (
-                <div className="flex flex-col md:flex-row justify-between gap-6">
-                  <div>
-                    <p className="text-sm text-gray-500 font-medium mb-1">CURRENT BATCH</p>
-                    <p className="text-xl font-bold">
-                      {new Date(currentSlot.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {new Date(currentSlot.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                  </div>
-                  <div className="flex gap-8">
-                    <div className="text-center">
-                      <p className="text-xs text-gray-500 font-medium mb-1">WAITING</p>
-                      <p className="text-2xl font-black text-brand-primary">{currentSlot.booked_minutes || 0}m</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {slots.length > 0 ? slots.map((slot) => {
+                const isSelected = selectedSlot === slot._id;
+                const isOpen = slot.status === 'open';
+                
+                return (
+                  <div
+                    key={slot._id}
+                    onClick={() => isOpen && setSelectedSlot(slot._id)}
+                    className={`p-6 rounded-3xl border-2 transition-all relative ${
+                      !isOpen ? 'opacity-50 cursor-not-allowed bg-gray-50 dark:bg-white/5' : 'cursor-pointer'
+                    } ${
+                      isSelected
+                        ? 'border-brand-primary bg-brand-primary/5 ring-4 ring-brand-primary/10'
+                        : isOpen ? 'border-white dark:border-white/5 bg-white dark:bg-white/5 hover:border-brand-primary/30' : 'border-transparent'
+                    }`}
+                  >
+                    <div className="flex justify-between items-start mb-4">
+                      <div>
+                        <p className="text-sm font-bold">
+                          {new Date(slot.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {new Date(slot.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                        <p className="text-[10px] text-gray-500 uppercase font-bold mt-1">
+                          {new Date(slot.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+                        </p>
+                      </div>
+                      <span className={`text-[10px] px-2 py-1 rounded-full font-black uppercase ${
+                        isOpen ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
+                      }`}>
+                        {slot.status}
+                      </span>
                     </div>
-                    <div className="text-center">
-                      <p className="text-xs text-gray-500 font-medium mb-1">AVAILABLE</p>
-                      <p className="text-2xl font-black text-green-500">
-                        {Math.max(0, (currentSlot.total_capacity_minutes || 0) - (currentSlot.booked_minutes || 0))}m
-                      </p>
+
+                    <div className="flex gap-6 pt-4 border-t border-gray-100 dark:border-white/5">
+                      <div>
+                        <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Queue</p>
+                        <p className="text-lg font-black text-brand-primary">{slot.booked_minutes || 0}m</p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Available</p>
+                        <p className="text-lg font-black text-green-500">
+                          {Math.max(0, (slot.total_capacity_minutes || 0) - (slot.booked_minutes || 0))}m
+                        </p>
+                      </div>
                     </div>
+
+                    {isSelected && (
+                      <div className="absolute top-4 right-4 w-6 h-6 bg-brand-primary rounded-full flex items-center justify-center text-white">
+                        <Check size={14} />
+                      </div>
+                    )}
                   </div>
+                );
+              }) : (
+                <div className="col-span-full py-12 text-center glass-card rounded-3xl border-dashed">
+                  <p className="text-gray-500">No slots scheduled for this salon yet.</p>
                 </div>
-              ) : (
-                <p className="text-gray-500">No active slots at the moment.</p>
               )}
             </div>
           </section>
+
 
           {/* Services Section */}
           <section>

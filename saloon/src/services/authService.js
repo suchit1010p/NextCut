@@ -79,3 +79,30 @@ export const logoutBarber = async () => {
 export const getBarberMe = async () => {
   return await api.get('/barbers/me');
 };
+
+export const updateBarberStatus = async (isOnDuty) => {
+  return await api.patch('/barbers/status', { isOnDuty });
+};
+
+export const getBarberDashboard = async () => {
+  return await api.get('/barbers/dashboard');
+};
+
+export const createBarberSlot = async (slotData) => {
+  return await api.post('/barbers/slots', slotData);
+};
+
+export const updateBarberSlot = async (slotId, slotData) => {
+  return await api.patch(`/barbers/slots/${slotId}`, slotData);
+};
+
+export const deleteBarberSlot = async (slotId) => {
+  return await api.delete(`/barbers/slots/${slotId}`);
+};
+
+export const updateBookingStatus = async (bookingId, status) => {
+  return await api.patch(`/barbers/bookings/${bookingId}/status`, { status });
+};
+
+
+

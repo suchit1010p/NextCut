@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Search, Moon, Sun, Scissors, User } from 'lucide-react';
+import { Search, Moon, Sun, Scissors, User, ShoppingBag } from 'lucide-react';
+
 import { useTheme } from '../context/ThemeContext';
 import { useSearch } from '../context/SearchContext';
 import { useAuth } from '../context/AuthContext';
@@ -55,6 +56,16 @@ const Navbar = () => {
           </AnimatePresence>
         </button>
 
+        {user && (
+          <Link
+            to="/bookings"
+            className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-gray-200 dark:hover:bg-white/10 transition-colors group"
+          >
+            <ShoppingBag size={20} className="text-gray-500 group-hover:text-brand-primary transition-colors" />
+          </Link>
+        )}
+
+
         {user ? (
           <Link
             to="/profile"
@@ -72,6 +83,7 @@ const Navbar = () => {
           </Link>
         )}
       </div>
+
     </nav>
   );
 };

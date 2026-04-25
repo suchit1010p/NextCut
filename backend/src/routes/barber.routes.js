@@ -11,6 +11,7 @@ import {
     registerBarber,
     updateBarberSlot,
     updateCurrentBookedCustomerStatus,
+    updateBarberStatus,
 } from "../controllers/barber.controller.js";
 import { verifyBarberJWT } from "../middlewares/auth.middleware.js";
 
@@ -27,5 +28,7 @@ router.get("/bookings", verifyBarberJWT, getBarberBookings);
 router.patch("/slots/:slotId", verifyBarberJWT, updateBarberSlot);
 router.delete("/slots/:slotId", verifyBarberJWT, deleteBarberSlot);
 router.patch("/bookings/:bookingId/status", verifyBarberJWT, updateCurrentBookedCustomerStatus);
+router.patch("/status", verifyBarberJWT, updateBarberStatus);
+
 
 export default router;

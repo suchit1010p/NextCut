@@ -8,6 +8,10 @@ import HomePage from './pages/HomePage';
 import AuthPage from './pages/AuthPage';
 import ProfilePage from './pages/ProfilePage';
 import SaloonDetailsPage from './pages/SaloonDetailsPage';
+import LiveBookingPage from './pages/LiveBookingPage';
+import MyBookingsPage from './pages/MyBookingsPage';
+
+
 
 const Layout = ({ children }) => {
   const location = useLocation();
@@ -35,7 +39,11 @@ function App() {
                 <Route path="/auth" element={<AuthPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/saloon/:id" element={<SaloonDetailsPage />} />
+                <Route path="/booking/:id" element={<LiveBookingPage />} />
+                <Route path="/bookings" element={<MyBookingsPage />} />
               </Routes>
+
+
             </Layout>
           </Router>
         </SearchProvider>

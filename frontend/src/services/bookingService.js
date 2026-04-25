@@ -8,3 +8,23 @@ export const createBooking = async (bookingData) => {
     throw error;
   }
 };
+
+export const getBookingLiveStatus = async (bookingId) => {
+  try {
+    const response = await api.get(`/customers/bookings/${bookingId}/live`);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const getCustomerBookings = async () => {
+  try {
+    const response = await api.get('/customers/bookings');
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+

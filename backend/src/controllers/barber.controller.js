@@ -586,6 +586,31 @@ const updateCurrentBookedCustomerStatus = asyncHandler(async (req, res) => {
     );
 });
 
+const updateBarberStatus = asyncHandler(async (req, res) => {
+    const barberId = req.user?._id;
+    const { isOnDuty, is_on_duty } = req.body;
+
+    const nextIsOnDuty = isOnDuty ?? is_on_duty;
+
+    if (typeof nextIsOnDuty !== 'boolean') {
+        throw new ApiError(400, "isOnDuty is required and must be a boolean");
+    }
+
+    const barber = await Barber.findByIdAndUpdate(
+        barberId,
+        { $set: { is_on_duty: nextIsOnDuty } },
+        { returnDocument: 'after' }
+    ).select("-password -refreshToken");
+
+    if (!barber) {
+        throw new ApiError(404, "Barber not found");
+    }
+
+    return res.status(200).json(
+        new ApiResponse(200, barber, "Barber status updated successfully")
+    );
+});
+
 export const registerBarber = barberControllers.register;
 export const loginBarber = barberControllers.login;
 export const refreshBarberAccessToken = barberControllers.refreshAccessToken;
@@ -598,4 +623,6 @@ export {
     getBarberDashboard,
     updateBarberSlot,
     updateCurrentBookedCustomerStatus,
+    updateBarberStatus,
 };
+

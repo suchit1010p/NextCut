@@ -16,12 +16,15 @@ const Navbar = () => {
     navigate('/login');
   };
 
-  const navItems = [
+  const navItems = role === 'owner' ? [
     { to: '/', icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
     { to: '/saloon', icon: <Scissors size={20} />, label: 'Saloon' },
     { to: '/barbers', icon: <Users size={20} />, label: 'Barbers' },
     { to: '/customers', icon: <UserRound size={20} />, label: 'Customers' },
+  ] : [
+    { to: '/barber-dashboard', icon: <LayoutDashboard size={20} />, label: 'Barber Dashboard' },
   ];
+
 
   return (
     <nav className="navbar glass">

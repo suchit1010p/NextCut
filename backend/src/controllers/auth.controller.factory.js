@@ -128,8 +128,9 @@ const createAuthControllers = ({ Model, accountType, registrationRequiredFields,
             await Model.findByIdAndUpdate(
                 req.user._id,
                 { $set: { refreshToken: null } },
-                { new: true }
+                { returnDocument: 'after' }
             );
+
         }
 
         clearAuthCookies(res, accountType);

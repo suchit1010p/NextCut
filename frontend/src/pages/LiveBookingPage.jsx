@@ -1,0 +1,233 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { getBookingLiveStatus } from '../services/bookingService';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Clock, MapPin, Users, CheckCircle2, 
+  ArrowLeft, RefreshCcw, Scissors, AlertCircle, Loader2
+} from 'lucide-react';
+
+const LiveBookingPage = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  const fetchLiveStatus = async (isManual = false) => {
+    try {
+      if (isManual) setRefreshing(true);
+      const response = await getBookingLiveStatus(id);
+      setData(response);
+    } catch (err) {
+      console.error("Error fetching live status:", err);
+      setError("Failed to fetch live queue status.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchLiveStatus();
+    // Auto refresh every 30 seconds
+    const interval = setInterval(() => fetchLiveStatus(), 30000);
+    return () => clearInterval(interval);
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#fdfcfb] dark:bg-[#0a0a0a]">
+        <Loader2 className="w-12 h-12 text-brand-primary animate-spin mb-4" />
+        <p className="text-gray-500 font-medium">Connecting to live queue...</p>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
+        <AlertCircle className="w-16 h-16 text-red-500 mb-4" />
+        <h2 className="text-2xl font-bold mb-4">{error || "Booking not found"}</h2>
+        <button onClick={() => navigate(-1)} className="btn-primary">Go Back</button>
+      </div>
+    );
+  }
+
+  const { booking, liveStatus } = data;
+  const isFinished = booking.status === 'completed';
+  const isCancelled = booking.status === 'cancelled';
+
+  return (
+    <div className="min-h-screen bg-[#fdfcfb] dark:bg-[#0a0a0a] pt-24 pb-20 px-6">
+      <div className="max-w-3xl mx-auto">
+        <button 
+          onClick={() => navigate('/profile')}
+          className="flex items-center gap-2 text-gray-500 hover:text-brand-primary transition-colors mb-8 group"
+        >
+          <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
+          <span className="font-bold">My Bookings</span>
+        </button>
+
+        <div className="flex justify-between items-end mb-8">
+          <div>
+            <h1 className="text-4xl font-black mb-2">Live Tracking</h1>
+            <p className="text-gray-500">Stay updated on your position in the queue</p>
+          </div>
+          <button 
+            onClick={() => fetchLiveStatus(true)}
+            disabled={refreshing}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-white/5 border border-gray-100 dark:border-white/10 font-bold text-sm shadow-sm hover:shadow-md transition-all ${refreshing ? 'opacity-50' : ''}`}
+          >
+            <RefreshCcw size={16} className={refreshing ? 'animate-spin' : ''} />
+            <span>{refreshing ? 'Updating...' : 'Refresh'}</span>
+          </button>
+        </div>
+
+        {/* Main Status Card */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card rounded-[40px] p-8 md:p-12 shadow-2xl relative overflow-hidden mb-8 border-brand-primary/10"
+        >
+          <div className="absolute top-0 right-0 w-64 h-64 bg-brand-primary/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
+          
+          <div className="relative z-10 text-center">
+            {isFinished ? (
+              <div className="py-12">
+                <div className="w-24 h-24 rounded-full bg-green-500/10 flex items-center justify-center text-green-500 mx-auto mb-6">
+                  <CheckCircle2 size={48} />
+                </div>
+                <h2 className="text-3xl font-black mb-2">Service Completed!</h2>
+                <p className="text-gray-500">We hope you enjoyed your visit at {booking.batch_window_id?.saloon_id?.name}</p>
+              </div>
+            ) : isCancelled ? (
+              <div className="py-12">
+                <div className="w-24 h-24 rounded-full bg-red-500/10 flex items-center justify-center text-red-500 mx-auto mb-6">
+                  <XCircle size={48} />
+                </div>
+                <h2 className="text-3xl font-black mb-2">Booking Cancelled</h2>
+                <p className="text-gray-500">This booking has been cancelled.</p>
+              </div>
+            ) : (
+              <>
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-primary/10 text-brand-primary text-xs font-black uppercase mb-8">
+                  <div className="w-2 h-2 rounded-full bg-brand-primary animate-pulse" />
+                  <span>Live Queue</span>
+                </div>
+
+                <div className="mb-12">
+                  <p className="text-gray-500 font-bold uppercase tracking-widest text-xs mb-4">Your Position</p>
+                  <div className="relative inline-block">
+                    <span className="text-9xl font-black text-brand-primary tabular-nums">
+                      {liveStatus.currentPosition}
+                    </span>
+                    {liveStatus.isCurrentlyServing && (
+                      <motion.div 
+                        animate={{ scale: [1, 1.1, 1] }}
+                        transition={{ repeat: Infinity, duration: 2 }}
+                        className="absolute -top-4 -right-4 bg-green-500 text-white text-[10px] px-3 py-1 rounded-full font-black uppercase shadow-lg"
+                      >
+                        You're Next!
+                      </motion.div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
+                  <div className="bg-gray-50 dark:bg-white/5 p-6 rounded-3xl text-center">
+                    <p className="text-xs text-gray-400 font-bold uppercase mb-2">Ahead of you</p>
+                    <p className="text-2xl font-black">{liveStatus.customersAhead} {liveStatus.customersAhead === 1 ? 'Person' : 'People'}</p>
+                  </div>
+                  <div className="bg-gray-50 dark:bg-white/5 p-6 rounded-3xl text-center">
+                    <p className="text-xs text-gray-400 font-bold uppercase mb-2">Est. Wait Time</p>
+                    <p className="text-2xl font-black text-brand-primary">~{liveStatus.estimatedWaitTime}m</p>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </motion.div>
+
+        {/* Details Section */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <motion.div 
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.1 }}
+            className="glass-card rounded-3xl p-8"
+          >
+            <h3 className="text-lg font-black mb-6">Booking Details</h3>
+            <div className="space-y-6">
+              <div className="flex gap-4">
+                <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-white/5 flex items-center justify-center text-gray-400">
+                  <Scissors size={18} />
+                </div>
+                <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase mb-0.5">Barber</p>
+                  <p className="font-bold">{booking.barber_id?.name || 'Any Available'}</p>
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-white/5 flex items-center justify-center text-gray-400">
+                  <Clock size={18} />
+                </div>
+                <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase mb-0.5">Time Slot</p>
+                  <p className="font-bold">
+                    {new Date(booking.batch_window_id?.start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {new Date(booking.batch_window_id?.end_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-4">
+                <div className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-white/5 flex items-center justify-center text-gray-400">
+                  <MapPin size={18} />
+                </div>
+                <div>
+                  <p className="text-[10px] text-gray-400 font-bold uppercase mb-0.5">Location</p>
+                  <p className="font-bold">{booking.batch_window_id?.saloon_id?.name}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{booking.batch_window_id?.saloon_id?.location}</p>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div 
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.2 }}
+            className="glass-card rounded-3xl p-8"
+          >
+            <h3 className="text-lg font-black mb-6">Services</h3>
+            <div className="space-y-4">
+              {booking.service_ids?.map(service => (
+                <div key={service._id} className="flex justify-between items-center">
+                  <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 rounded-full bg-brand-primary" />
+                    <span className="font-bold text-sm">{service.name}</span>
+                  </div>
+                  <span className="text-xs text-gray-500 font-medium">{service.duration}m</span>
+                </div>
+              ))}
+              <div className="pt-4 border-t border-gray-100 dark:border-white/10 mt-4 flex justify-between items-center">
+                <span className="text-gray-400 font-bold text-xs uppercase">Total Paid</span>
+                <span className="text-xl font-black text-brand-primary">${booking.amount}</span>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Footer Info */}
+        <div className="mt-12 text-center">
+          <p className="text-xs text-gray-400 leading-relaxed max-w-sm mx-auto">
+            Please arrive at the salon at least 5 minutes before your estimated time. 
+            Queue positions may shift slightly as services are completed.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default LiveBookingPage;

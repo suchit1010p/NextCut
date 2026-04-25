@@ -59,7 +59,8 @@ const Login = () => {
       }
       
       login(response.data.user, role);
-      navigate('/');
+      navigate(role === 'barber' ? '/barber-dashboard' : '/');
+
     } catch (err) {
       setError(err || 'Failed to sign in. Please check your credentials.');
     } finally {
@@ -100,7 +101,8 @@ const Login = () => {
         batchDuration: formData.batchDuration
       });
 
-      navigate('/');
+      navigate(role === 'barber' ? '/barber-dashboard' : '/');
+
     } catch (err) {
       setError(err || 'Registration failed. Please try again.');
     } finally {
