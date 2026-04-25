@@ -85,120 +85,143 @@
   text-decoration: underline;
 }
 
-.day-group {
-  margin-bottom: 16px;
-  border-radius: 16px;
+.customers-table-container {
   overflow: hidden;
-  border: 1px solid var(--card-border);
-  background: var(--card-bg);
-  transition: var(--transition);
+  border: 1px solid var(--glass-border);
+  margin-top: 20px;
 }
 
-.day-header {
-  padding: 20px 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.premium-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.premium-table th {
   background: rgba(0, 0, 0, 0.02);
+  padding: 16px 24px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--glass-border);
 }
 
-.dark .day-header {
+.dark .premium-table th {
   background: rgba(255, 255, 255, 0.02);
 }
 
-.day-header:hover {
-  background: rgba(16, 185, 129, 0.05);
+.premium-table td {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--glass-border);
+  vertical-align: middle;
 }
 
-.day-info h3 {
-  margin: 0;
-  font-size: 18px;
-  color: var(--text-main);
+.premium-table tr:last-child td {
+  border-bottom: none;
 }
 
-.count-badge {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent-primary);
-  background: rgba(16, 185, 129, 0.1);
-  padding: 4px 10px;
-  border-radius: 6px;
-  margin-top: 4px;
-  display: inline-block;
+.premium-table tr:hover td {
+  background: rgba(16, 185, 129, 0.02);
 }
 
-.customers-grid {
-  padding: 24px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-  gap: 20px;
-  border-top: 1px solid var(--card-border);
-  animation: fadeIn 0.3s ease-out;
-}
-
-.customer-card {
-  padding: 20px !important;
+.table-customer-info {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.customer-main {
-  display: flex;
-  gap: 16px;
   align-items: center;
+  gap: 12px;
 }
 
-.customer-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+.table-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: var(--accent-primary);
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
 }
 
-.customer-details h4 {
-  margin: 0;
-  font-size: 16px;
+.customer-name {
+  font-weight: 600;
+  color: var(--text-main);
+  font-size: 15px;
+}
+
+.table-contact {
+  display: flex;
+  flex-direction: column;
+}
+
+.table-contact span {
+  font-size: 14px;
   color: var(--text-main);
 }
 
-.customer-details p {
-  margin: 0;
+.table-contact small {
   font-size: 12px;
   color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
-.booking-info {
+.table-time {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 16px;
-  border-top: 1px solid var(--card-border);
+  flex-direction: column;
 }
 
-.info-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.table-time span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.table-time small {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.table-barber {
+  font-weight: 600;
+  color: var(--accent-primary);
+}
+
+.table-services {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 250px;
+}
+
+.service-tag {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dark .service-tag {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.table-amount {
+  font-weight: 700;
+  color: var(--text-main);
 }
 
 .status-tag {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 6px 12px;
+  border-radius: 20px;
   background: rgba(0, 0, 0, 0.05);
+  display: inline-block;
 }
 
 .status-tag[data-status="completed"] {

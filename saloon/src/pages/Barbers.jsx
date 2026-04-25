@@ -37,11 +37,13 @@ const BarbersPage = () => {
       setSaloons(overviewRes.data.saloons);
       setAvailableBarbers(overviewRes.data.availableBarbers);
       
-      // Calculate stats from bookings
+      // Calculate stats from bookings (only count completed bookings)
       const stats = {};
       bookingsRes.data.bookings.forEach(booking => {
-        const barberId = booking.barber_id;
-        if (barberId) {
+        // Handle case where barber_id might be an object (populated) or a string (ID)
+        const barberId = typeof booking.barber_id === 'object' ? booking.barber_id?._id : booking.barber_id;
+        
+        if (barberId && booking.status === 'completed') {
           stats[barberId] = (stats[barberId] || 0) + 1;
         }
       });

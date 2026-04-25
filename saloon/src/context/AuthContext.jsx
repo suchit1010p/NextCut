@@ -41,7 +41,7 @@ export const AuthProvider = ({ children }) => {
       } else {
         data = await getBarberMe();
       }
-      setUser(data.data);
+      setUser(data.data.user);
       setRole(savedRole);
     } catch (error) {
       console.error('Auth check failed:', error);

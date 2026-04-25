@@ -120,57 +120,76 @@ const CustomersPage = () => {
 
       {error && <div className="error-banner">{error}</div>}
 
-      <div className="days-list">
-        {sortedDays.map(day => (
-          <div key={day} className={`day-group ${expandedDay === day ? 'expanded' : ''}`}>
-            <div className="day-header" onClick={() => setExpandedDay(expandedDay === day ? null : day)}>
-              <div className="day-info">
-                <h3>{new Date(day).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h3>
-                <span className="count-badge">{groupedByDay[day].length} Customers</span>
-              </div>
-              {expandedDay === day ? <ChevronUp /> : <ChevronDown />}
-            </div>
-
-            {expandedDay === day && (
-              <div className="customers-grid">
-                {groupedByDay[day].map((booking) => (
-                  <div key={booking._id} className="customer-card premium-card">
-                    <div className="customer-main">
-                      <div className="customer-avatar">
-                        <User size={20} />
+      <div className="customers-table-container glass-card">
+        {filteredBookings.length > 0 ? (
+          <div className="table-responsive">
+            <table className="premium-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Contact</th>
+                  <th>Date & Time</th>
+                  <th>Barber</th>
+                  <th>Services</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredBookings.map((booking) => (
+                  <tr key={booking._id}>
+                    <td>
+                      <div className="table-customer-info">
+                        <div className="table-avatar">{booking.customer_id?.name?.charAt(0) || 'A'}</div>
+                        <span className="customer-name">{booking.customer_id?.name || 'Anonymous'}</span>
                       </div>
-                      <div className="customer-details">
-                        <h4>{booking.customer_id?.name || 'Anonymous Client'}</h4>
-                        <p><Mail size={12} /> {booking.customer_id?.email || 'No email'}</p>
-                        <p><Phone size={12} /> {booking.customer_id?.phone || 'No phone'}</p>
+                    </td>
+                    <td>
+                      <div className="table-contact">
+                        <span>{booking.customer_id?.email || 'N/A'}</span>
+                        <small>{booking.customer_id?.phone || 'N/A'}</small>
                       </div>
-                    </div>
-                    <div className="booking-info">
-                      <div className="info-item">
-                        <Clock size={14} />
-                        <span>Booked: {new Date(booking.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    </td>
+                    <td>
+                      <div className="table-time">
+                        <span>{new Date(booking.booked_at || booking.createdAt).toLocaleDateString()}</span>
+                        <small>{new Date(booking.booked_at || booking.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>
                       </div>
-                      <div className="info-item">
-                        <Users size={14} />
-                        <span>Barber: {booking.barber_id?.name || 'Any'}</span>
+                    </td>
+                    <td>
+                      <span className="table-barber">{booking.barber_id?.name || 'Any'}</span>
+                    </td>
+                    <td>
+                      <div className="table-services">
+                        {booking.service_ids?.map(s => (
+                          <span key={s._id} className="service-tag">{s.name}</span>
+                        ))}
+                        {(!booking.service_ids || booking.service_ids.length === 0) && booking.service_id && (
+                          <span className="service-tag">{booking.service_id.name}</span>
+                        )}
                       </div>
-                      <div className="status-tag" data-status={booking.status}>
+                    </td>
+                    <td>
+                      <span className="table-amount">${booking.amount}</span>
+                    </td>
+                    <td>
+                      <span className="status-tag" data-status={booking.status}>
                         {booking.status}
-                      </div>
-                    </div>
-                  </div>
+                      </span>
+                    </td>
+                  </tr>
                 ))}
-              </div>
-            )}
+              </tbody>
+            </table>
           </div>
-        ))}
-        {sortedDays.length === 0 && (
+        ) : (
           <div className="empty-state">
             <Users size={48} />
             <p>No customer records found for the selected filters.</p>
           </div>
         )}
       </div>
+
     </div>
   );
 };

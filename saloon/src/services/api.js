@@ -11,6 +11,10 @@ const api = axios.create({
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('userRole');
+      window.location.href = '/login';
+    }
     const message = error.response?.data?.message || error.message;
     console.error('API Error:', message);
     return Promise.reject(message);
