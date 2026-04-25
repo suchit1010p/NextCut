@@ -1,0 +1,243 @@
+.customers-page {
+  animation: fadeIn 0.5s ease-out;
+}
+
+.filters-bar {
+  display: flex;
+  gap: 20px;
+  padding: 20px;
+  margin-bottom: 32px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.filter-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 0 16px;
+  transition: var(--transition);
+}
+
+.dark .filter-group {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.filter-group:focus-within {
+  border-color: var(--accent-primary);
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.filter-icon {
+  color: var(--text-muted);
+}
+
+.filter-group.search {
+  flex: 2;
+  min-width: 300px;
+}
+
+.filter-group input {
+  width: 100%;
+  padding: 12px;
+  background: none;
+  border: none;
+  color: var(--text-main);
+  outline: none;
+  font-size: 14px;
+}
+
+.filter-group.date {
+  flex: 1;
+  min-width: 350px;
+}
+
+.date-inputs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.date-inputs input {
+  width: auto;
+  padding: 12px 0;
+}
+
+.date-inputs span {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.clear-filters {
+  color: #ef4444;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 12px;
+}
+
+.clear-filters:hover {
+  text-decoration: underline;
+}
+
+.day-group {
+  margin-bottom: 16px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  transition: var(--transition);
+}
+
+.day-header {
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.02);
+}
+
+.dark .day-header {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.day-header:hover {
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.day-info h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-main);
+}
+
+.count-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-primary);
+  background: rgba(16, 185, 129, 0.1);
+  padding: 4px 10px;
+  border-radius: 6px;
+  margin-top: 4px;
+  display: inline-block;
+}
+
+.customers-grid {
+  padding: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 20px;
+  border-top: 1px solid var(--card-border);
+  animation: fadeIn 0.3s ease-out;
+}
+
+.customer-card {
+  padding: 20px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.customer-main {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.customer-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--accent-primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.customer-details h4 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-main);
+}
+
+.customer-details p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.booking-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--card-border);
+}
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.status-tag {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.status-tag[data-status="completed"] {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.status-tag[data-status="pending"] {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.status-tag[data-status="cancelled"] {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px;
+  color: var(--text-muted);
+  text-align: center;
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .filters-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .filter-group {
+    width: 100%;
+  }
+  
+  .customers-grid {
+    grid-template-columns: 1fr;
+  }
+}

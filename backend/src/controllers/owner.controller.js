@@ -52,6 +52,116 @@ const getBookingAmount = (booking) => {
     return parsedAmount ?? 0;
 };
 
+const getBookingActivityDate = (booking, batchWindow) => {
+    const candidates = [
+        booking?.booked_at,
+        batchWindow?.date,
+        booking?.createdAt,
+        booking?.updatedAt,
+    ];
+
+    const activityDate = candidates
+        .map((value) => (value ? new Date(value) : null))
+        .find((value) => value instanceof Date && !Number.isNaN(value.getTime()));
+
+    return activityDate || new Date();
+};
+
+const getDateKey = (value) => {
+    const date = value instanceof Date ? value : new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return date.toISOString().split("T")[0];
+};
+
+const getMonthKey = (value) => {
+    const date = value instanceof Date ? value : new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+};
+
+const formatOwnerBooking = (booking, batchWindowMap, saloonMap) => {
+    const batchWindow = batchWindowMap.get(String(booking.batch_window_id));
+    const saloon = batchWindow
+        ? saloonMap.get(String(batchWindow.saloon_id))
+        : null;
+
+    return {
+        ...booking,
+        amount: getBookingAmount(booking),
+        saloon,
+        batchWindow,
+    };
+};
+
+const buildOwnerBookingAnalytics = (bookings, batchWindowMap, saloonMap) => {
+    const now = new Date();
+    const todayKey = getDateKey(now);
+    const currentMonthKey = getMonthKey(now);
+    const dailyEarningsMap = new Map();
+    let totalEarnings = 0;
+    let monthlyEarnings = 0;
+    let dailyEarnings = 0;
+    let completedBookingCount = 0;
+
+    const formattedBookings = bookings.map((booking) => {
+        const formattedBooking = formatOwnerBooking(booking, batchWindowMap, saloonMap);
+        const activityDate = getBookingActivityDate(formattedBooking, formattedBooking.batchWindow);
+
+        if (formattedBooking.status === "completed") {
+            const amount = formattedBooking.amount;
+            const dateKey = getDateKey(activityDate);
+            const monthKey = getMonthKey(activityDate);
+
+            if (dateKey) {
+                const currentDay = dailyEarningsMap.get(dateKey) || {
+                    date: dateKey,
+                    earnings: 0,
+                    completedBookings: 0,
+                };
+
+                currentDay.earnings += amount;
+                currentDay.completedBookings += 1;
+                dailyEarningsMap.set(dateKey, currentDay);
+
+                if (dateKey === todayKey) {
+                    dailyEarnings += amount;
+                }
+            }
+
+            if (monthKey === currentMonthKey) {
+                monthlyEarnings += amount;
+            }
+
+            totalEarnings += amount;
+            completedBookingCount += 1;
+        }
+
+        return formattedBooking;
+    });
+
+    return {
+        bookings: formattedBookings,
+        dailyEarnings: Array.from(dailyEarningsMap.values()).sort((a, b) =>
+            b.date.localeCompare(a.date)
+        ),
+        totals: {
+            bookingCount: formattedBookings.length,
+            completedBookingCount,
+            dailyEarnings,
+            monthlyEarnings,
+            totalEarnings,
+        },
+    };
+};
+
 const getOwnerOverview = asyncHandler(async (req, res) => {
     const ownerId = getOwnerId(req);
 
@@ -263,6 +373,7 @@ const addServiceToSaloon = asyncHandler(async (req, res) => {
 
 const updateServiceInSaloon = asyncHandler(async (req, res) => {
     const { saloonId, serviceId } = req.params;
+    const { name, description, price, duration, isAvailable, is_available } = req.body;
 
     if (!mongoose.isValidObjectId(saloonId) || !mongoose.isValidObjectId(serviceId)) {
         throw new ApiError(400, "Invalid saloon id or service id");
@@ -286,30 +397,73 @@ const updateServiceInSaloon = asyncHandler(async (req, res) => {
         throw new ApiError(404, "Service not found in this saloon");
     }
 
-    const nextPrice = req.body?.price;
-
-    if (nextPrice === undefined) {
-        throw new ApiError(400, "price is required");
+    if (name) service.name = String(name).trim();
+    if (description) service.description = String(description).trim();
+    
+    if (price !== undefined) {
+        const parsedPrice = Number(price);
+        if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+            throw new ApiError(400, "price must be a valid non-negative number");
+        }
+        service.price = parsedPrice;
     }
 
-    const parsedPrice = Number(nextPrice);
-
-    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
-        throw new ApiError(400, "price must be a valid non-negative number");
+    if (duration !== undefined) {
+        const parsedDuration = Number(duration);
+        if (!Number.isFinite(parsedDuration) || parsedDuration <= 0) {
+            throw new ApiError(400, "duration must be a positive number");
+        }
+        service.duration = parsedDuration;
     }
 
-    service.price = parsedPrice;
+    const nextIsAvailable = isAvailable ?? is_available;
+    if (typeof nextIsAvailable === "boolean") {
+        service.is_available = nextIsAvailable;
+    }
+
     await service.save();
 
     return res.status(200).json(
         new ApiResponse(200, {
             service,
             saloon,
-        }, "Service price updated successfully")
+        }, "Service updated successfully")
+    );
+});
+
+
+const deleteServiceFromSaloon = asyncHandler(async (req, res) => {
+    const { saloonId, serviceId } = req.params;
+
+    if (!mongoose.isValidObjectId(saloonId) || !mongoose.isValidObjectId(serviceId)) {
+        throw new ApiError(400, "Invalid saloon id or service id");
+    }
+
+    const saloon = await Saloon.findOne({
+        _id: saloonId,
+        owner_id: getOwnerId(req),
+    });
+
+    if (!saloon) {
+        throw new ApiError(404, "Saloon not found for this owner");
+    }
+
+    const service = await Service.findOneAndDelete({
+        _id: serviceId,
+        saloon_id: saloonId,
+    });
+
+    if (!service) {
+        throw new ApiError(404, "Service not found in this saloon");
+    }
+
+    return res.status(200).json(
+        new ApiResponse(200, null, "Service deleted successfully")
     );
 });
 
 const assignBarberToSaloon = asyncHandler(async (req, res) => {
+
     const { saloonId, barberId } = req.params;
 
     if (!mongoose.isValidObjectId(saloonId) || !mongoose.isValidObjectId(barberId)) {
@@ -459,6 +613,8 @@ const getOwnerBookingsAndDailyEarnings = asyncHandler(async (req, res) => {
                 totals: {
                     bookingCount: 0,
                     completedBookingCount: 0,
+                    dailyEarnings: 0,
+                    monthlyEarnings: 0,
                     totalEarnings: 0,
                 },
             }, "No saloons found for this owner")
@@ -482,6 +638,8 @@ const getOwnerBookingsAndDailyEarnings = asyncHandler(async (req, res) => {
                 totals: {
                     bookingCount: 0,
                     completedBookingCount: 0,
+                    dailyEarnings: 0,
+                    monthlyEarnings: 0,
                     totalEarnings: 0,
                 },
             }, "No bookings found for this owner")
@@ -498,58 +656,126 @@ const getOwnerBookingsAndDailyEarnings = asyncHandler(async (req, res) => {
     })
         .populate("customer_id", "name email phone")
         .populate("barber_id", "name email phone")
+        .populate("service_id", "name description price duration")
+        .populate("service_ids", "name description price duration")
         .sort({ booked_at: -1, createdAt: -1 })
         .lean();
-
-    const dailyEarningsMap = new Map();
-    let totalEarnings = 0;
-    let completedBookingCount = 0;
-
-    const formattedBookings = bookings.map((booking) => {
-        const batchWindow = batchWindowMap.get(String(booking.batch_window_id));
-        const saloon = batchWindow
-            ? saloonMap.get(String(batchWindow.saloon_id))
-            : null;
-        const amount = getBookingAmount(booking);
-
-        if (booking.status === "completed") {
-            const earningsDate = new Date(booking.booked_at || booking.createdAt)
-                .toISOString()
-                .split("T")[0];
-            const currentDay = dailyEarningsMap.get(earningsDate) || {
-                date: earningsDate,
-                earnings: 0,
-                completedBookings: 0,
-            };
-
-            currentDay.earnings += amount;
-            currentDay.completedBookings += 1;
-
-            dailyEarningsMap.set(earningsDate, currentDay);
-            totalEarnings += amount;
-            completedBookingCount += 1;
-        }
-
-        return {
-            ...booking,
-            amount,
-            saloon,
-            batchWindow,
-        };
-    });
+    const analytics = buildOwnerBookingAnalytics(bookings, batchWindowMap, saloonMap);
 
     return res.status(200).json(
         new ApiResponse(200, {
-            bookings: formattedBookings,
-            dailyEarnings: Array.from(dailyEarningsMap.values()).sort((a, b) =>
-                b.date.localeCompare(a.date)
-            ),
-            totals: {
-                bookingCount: formattedBookings.length,
-                completedBookingCount,
-                totalEarnings,
-            },
+            bookings: analytics.bookings,
+            dailyEarnings: analytics.dailyEarnings,
+            totals: analytics.totals,
         }, "Owner bookings fetched successfully")
+    );
+});
+
+const getOwnerDashboard = asyncHandler(async (req, res) => {
+    const ownerId = getOwnerId(req);
+
+    if (!ownerId) {
+        throw new ApiError(401, "Unauthorized owner request");
+    }
+
+    const saloons = await Saloon.find({ owner_id: ownerId })
+        .select("_id name location contact")
+        .lean();
+
+    if (!saloons.length) {
+        return res.status(200).json(
+            new ApiResponse(200, {
+                stats: {
+                    dailyEarnings: 0,
+                    monthlyEarnings: 0,
+                    totalEarnings: 0,
+                    totalBookings: 0,
+                    completedBookings: 0,
+                },
+                chart: [],
+                recentAppointments: [],
+            }, "No saloons found for this owner")
+        );
+    }
+
+    const saloonIds = saloons.map((saloon) => saloon._id);
+    const saloonMap = new Map(saloons.map((saloon) => [String(saloon._id), saloon]));
+
+    const batchWindows = await BatchWindow.find({
+        saloon_id: { $in: saloonIds },
+    })
+        .select("_id saloon_id date start_time end_time status")
+        .lean();
+
+    if (!batchWindows.length) {
+        return res.status(200).json(
+            new ApiResponse(200, {
+                stats: {
+                    dailyEarnings: 0,
+                    monthlyEarnings: 0,
+                    totalEarnings: 0,
+                    totalBookings: 0,
+                    completedBookings: 0,
+                },
+                chart: [],
+                recentAppointments: [],
+            }, "No bookings found for this owner")
+        );
+    }
+
+    const batchWindowIds = batchWindows.map((batchWindow) => batchWindow._id);
+    const batchWindowMap = new Map(
+        batchWindows.map((batchWindow) => [String(batchWindow._id), batchWindow])
+    );
+
+    const bookings = await Booking.find({
+        batch_window_id: { $in: batchWindowIds },
+    })
+        .populate("customer_id", "name email phone")
+        .populate("barber_id", "name email phone")
+        .populate("service_id", "name description price duration")
+        .populate("service_ids", "name description price duration")
+        .sort({ booked_at: -1, createdAt: -1 })
+        .lean();
+
+    const analytics = buildOwnerBookingAnalytics(bookings, batchWindowMap, saloonMap);
+
+    const recentAppointments = analytics.bookings
+        .slice(0, 5)
+        .map((booking) => ({
+            _id: booking._id,
+            amount: booking.amount,
+            status: booking.status,
+            paymentStatus: booking.payment_status,
+            bookedAt: booking.booked_at,
+            createdAt: booking.createdAt,
+            customer: booking.customer_id,
+            barber: booking.barber_id,
+            saloon: booking.saloon,
+            batchWindow: booking.batchWindow,
+            services: booking.service_ids?.length
+                ? booking.service_ids
+                : booking.service_id
+                    ? [booking.service_id]
+                    : [],
+        }));
+
+    const chart = analytics.dailyEarnings
+        .slice(0, 7)
+        .reverse();
+
+    return res.status(200).json(
+        new ApiResponse(200, {
+            stats: {
+                dailyEarnings: analytics.totals.dailyEarnings,
+                monthlyEarnings: analytics.totals.monthlyEarnings,
+                totalEarnings: analytics.totals.totalEarnings,
+                totalBookings: analytics.totals.bookingCount,
+                completedBookings: analytics.totals.completedBookingCount,
+            },
+            chart,
+            recentAppointments,
+        }, "Owner dashboard fetched successfully")
     );
 });
 
@@ -563,9 +789,12 @@ export {
     updateSaloonDetails,
     addServiceToSaloon,
     updateServiceInSaloon,
+    deleteServiceFromSaloon,
     assignBarberToSaloon,
+
     updateAssignedBarberInSaloon,
     unassignBarberFromSaloon,
     getOwnerBookingsAndDailyEarnings,
     getOwnerOverview,
+    getOwnerDashboard,
 };
