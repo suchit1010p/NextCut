@@ -36,4 +36,13 @@ export const rateBookingServices = async (bookingId, ratings) => {
   }
 };
 
+export const cancelBooking = async (bookingId) => {
+  try {
+    const response = await api.post(`/customers/bookings/${bookingId}/cancel`);
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
 

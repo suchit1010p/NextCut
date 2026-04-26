@@ -618,6 +618,55 @@ const rateServices = asyncHandler(async (req, res) => {
     }
 });
 
+const cancelBooking = asyncHandler(async (req, res) => {
+    const { bookingId } = req.params;
+    const customerId = req.user?._id;
+
+    if (!mongoose.isValidObjectId(bookingId)) {
+        throw new ApiError(400, "Invalid booking id");
+    }
+
+    const booking = await Booking.findById(bookingId);
+
+    if (!booking) {
+        throw new ApiError(404, "Booking not found");
+    }
+
+    if (String(booking.customer_id) !== String(customerId)) {
+        throw new ApiError(403, "You are not authorized to cancel this booking");
+    }
+
+    if (booking.status !== "scheduled") {
+        throw new ApiError(400, `Cannot cancel a booking that is ${booking.status}`);
+    }
+
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
+    try {
+        booking.status = "cancelled";
+        await booking.save({ session });
+
+        // Restore batch window capacity
+        const batchWindow = await BatchWindow.findById(booking.batch_window_id).session(session);
+        if (batchWindow) {
+            batchWindow.booked_minutes = Math.max(0, (batchWindow.booked_minutes || 0) - (booking.estimated_total_time || 0));
+            await batchWindow.save({ session });
+        }
+
+        await session.commitTransaction();
+        session.endSession();
+
+        return res.status(200).json(
+            new ApiResponse(200, { booking }, "Booking cancelled successfully")
+        );
+    } catch (error) {
+        await session.abortTransaction();
+        session.endSession();
+        throw error;
+    }
+});
+
 export const registerCustomer = customerControllers.register;
 export const loginCustomer = customerControllers.login;
 export const refreshCustomerAccessToken = customerControllers.refreshAccessToken;
@@ -632,6 +681,7 @@ export {
     getBookingLiveStatus,
     getMyBookings,
     rateServices,
+    cancelBooking,
 };
 
 

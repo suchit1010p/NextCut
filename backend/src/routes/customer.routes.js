@@ -12,7 +12,8 @@ import {
     registerCustomer,
     getBookingLiveStatus,
     getMyBookings,
-    rateServices
+    rateServices,
+    cancelBooking
 } from "../controllers/customer.controller.js";
 import { verifyCustomerJWT } from "../middlewares/auth.middleware.js";
 
@@ -31,6 +32,7 @@ router.post("/bookings", verifyCustomerJWT, createPaidBookingAndAddToQueue);
 router.get("/bookings", verifyCustomerJWT, getMyBookings);
 router.get("/bookings/:bookingId/live", verifyCustomerJWT, getBookingLiveStatus);
 router.post("/bookings/:bookingId/rate", verifyCustomerJWT, rateServices);
+router.post("/bookings/:bookingId/cancel", verifyCustomerJWT, cancelBooking);
 
 
 export default router;

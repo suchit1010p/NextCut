@@ -4,9 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Clock, MapPin, Users, CheckCircle2,
-  ArrowLeft, RefreshCcw, Scissors, AlertCircle, Loader2, Star, Send
+  ArrowLeft, RefreshCcw, Scissors, AlertCircle, Loader2, Star, Send, XCircle
 } from 'lucide-react';
-import { getBookingLiveStatus, rateBookingServices } from '../services/bookingService';
+import { getBookingLiveStatus, rateBookingServices, cancelBooking } from '../services/bookingService';
 
 const LiveBookingPage = () => {
   const { id } = useParams();
@@ -19,6 +19,7 @@ const LiveBookingPage = () => {
   const [ratings, setRatings] = useState({});
   const [ratingSubmitted, setRatingSubmitted] = useState(false);
   const [isSubmittingRating, setIsSubmittingRating] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -78,6 +79,23 @@ const LiveBookingPage = () => {
       alert(err.response?.data?.message || "Failed to submit ratings");
     } finally {
       setIsSubmittingRating(false);
+    }
+  };
+
+  const handleCancelBooking = async () => {
+    if (!window.confirm("Are you sure you want to cancel this booking? This action cannot be undone.")) {
+      return;
+    }
+
+    setIsCancelling(true);
+    try {
+      await cancelBooking(id);
+      fetchLiveStatus();
+    } catch (err) {
+      console.error("Cancellation error:", err);
+      alert(err.response?.data?.message || "Failed to cancel booking");
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -232,6 +250,19 @@ const LiveBookingPage = () => {
                     <p className="text-2xl font-black text-brand-primary">~{liveStatus.estimatedWaitTime}m</p>
                   </div>
                 </div>
+
+                {booking.status === 'scheduled' && (
+                  <div className="mt-12">
+                    <button
+                      onClick={handleCancelBooking}
+                      disabled={isCancelling}
+                      className="text-red-500/60 hover:text-red-500 font-bold text-xs uppercase tracking-widest flex items-center gap-2 mx-auto transition-colors disabled:opacity-50"
+                    >
+                      {isCancelling ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}
+                      Cancel Booking
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </div>
