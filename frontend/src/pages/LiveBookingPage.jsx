@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Clock, MapPin, Users, CheckCircle2, 
+import {
+  Clock, MapPin, Users, CheckCircle2,
   ArrowLeft, RefreshCcw, Scissors, AlertCircle, Loader2, Star, Send
 } from 'lucide-react';
 import { getBookingLiveStatus, rateBookingServices } from '../services/bookingService';
@@ -109,8 +109,8 @@ const LiveBookingPage = () => {
   return (
     <div className="min-h-screen bg-[#fdfcfb] dark:bg-[#0a0a0a] pt-24 pb-20 px-6">
       <div className="max-w-3xl mx-auto">
-        <button 
-          onClick={() => navigate('/profile')}
+        <button
+          onClick={() => navigate('/bookings')}
           className="flex items-center gap-2 text-gray-500 hover:text-brand-primary transition-colors mb-8 group"
         >
           <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
@@ -122,7 +122,7 @@ const LiveBookingPage = () => {
             <h1 className="text-4xl font-black mb-2">Live Tracking</h1>
             <p className="text-gray-500">Stay updated on your position in the queue</p>
           </div>
-          <button 
+          <button
             onClick={() => fetchLiveStatus(true)}
             disabled={refreshing}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-white/5 border border-gray-100 dark:border-white/10 font-bold text-sm shadow-sm hover:shadow-md transition-all ${refreshing ? 'opacity-50' : ''}`}
@@ -133,13 +133,13 @@ const LiveBookingPage = () => {
         </div>
 
         {/* Main Status Card */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="glass-card rounded-[40px] p-8 md:p-12 shadow-2xl relative overflow-hidden mb-8 border-brand-primary/10"
         >
           <div className="absolute top-0 right-0 w-64 h-64 bg-brand-primary/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-          
+
           <div className="relative z-10 text-center">
             {isFinished ? (
               <div className="py-12">
@@ -148,7 +148,7 @@ const LiveBookingPage = () => {
                 </div>
                 <h2 className="text-3xl font-black mb-2">Service Completed!</h2>
                 <p className="text-gray-500 mb-8">We hope you enjoyed your visit at {booking.batch_window_id?.saloon_id?.name}</p>
-                
+
                 {!booking.is_rated && !ratingSubmitted ? (
                   <div className="mt-8 p-6 bg-white dark:bg-white/5 rounded-3xl border border-gray-100 dark:border-white/10 max-w-md mx-auto">
                     <h3 className="text-lg font-bold mb-4">Rate your services</h3>
@@ -161,9 +161,9 @@ const LiveBookingPage = () => {
                               <button
                                 key={star}
                                 onClick={() => handleRatingChange(service._id, star)}
-                                className={`p-1 transition-all ${ (ratings[service._id] || 0) >= star ? 'text-yellow-400 scale-110' : 'text-gray-300' }`}
+                                className={`p-1 transition-all ${(ratings[service._id] || 0) >= star ? 'text-yellow-400 scale-110' : 'text-gray-300'}`}
                               >
-                                <Star size={24} fill={ (ratings[service._id] || 0) >= star ? 'currentColor' : 'none' } />
+                                <Star size={24} fill={(ratings[service._id] || 0) >= star ? 'currentColor' : 'none'} />
                               </button>
                             ))}
                           </div>
@@ -179,7 +179,7 @@ const LiveBookingPage = () => {
                     </button>
                   </div>
                 ) : (
-                  <motion.div 
+                  <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
                     animate={{ opacity: 1, scale: 1 }}
                     className="mt-8 p-6 bg-green-500/10 text-green-600 rounded-3xl border border-green-500/20 max-w-md mx-auto flex items-center justify-center gap-3"
@@ -211,7 +211,7 @@ const LiveBookingPage = () => {
                       {liveStatus.currentPosition}
                     </span>
                     {liveStatus.isCurrentlyServing && (
-                      <motion.div 
+                      <motion.div
                         animate={{ scale: [1, 1.1, 1] }}
                         transition={{ repeat: Infinity, duration: 2 }}
                         className="absolute -top-4 -right-4 bg-green-500 text-white text-[10px] px-3 py-1 rounded-full font-black uppercase shadow-lg"
@@ -239,7 +239,7 @@ const LiveBookingPage = () => {
 
         {/* Details Section */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.1 }}
@@ -280,7 +280,7 @@ const LiveBookingPage = () => {
             </div>
           </motion.div>
 
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2 }}
@@ -308,7 +308,7 @@ const LiveBookingPage = () => {
         {/* Footer Info */}
         <div className="mt-12 text-center">
           <p className="text-xs text-gray-400 leading-relaxed max-w-sm mx-auto">
-            Please arrive at the salon at least 5 minutes before your estimated time. 
+            Please arrive at the salon at least 5 minutes before your estimated time.
             Queue positions may shift slightly as services are completed.
           </p>
         </div>
