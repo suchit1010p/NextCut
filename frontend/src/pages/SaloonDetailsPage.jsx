@@ -70,11 +70,6 @@ const SaloonDetailsPage = () => {
   };
 
   const handleBooking = async () => {
-    if (!user) {
-      navigate('/auth');
-      return;
-    }
-
     if (selectedServices.length === 0) {
       alert("Please select at least one service");
       return;
@@ -91,29 +86,35 @@ const SaloonDetailsPage = () => {
       return;
     }
 
+    let barberIdToUse = selectedBarber;
+    if (selectedBarber === 'general') {
+      const onDutyBarbers = barbers.filter(b => b.is_on_duty);
+      if (onDutyBarbers.length === 0) {
+        alert("No barbers currently on duty.");
+        return;
+      }
+      barberIdToUse = onDutyBarbers[0]._id;
+    }
+
+    const bookingData = {
+      batch_window_id: selectedSlot,
+      barber_id: barberIdToUse,
+      service_ids: selectedServices.map(s => s._id),
+      payment_method: paymentMethod,
+      amount: calculateTotal(),
+      estimated_total_time: calculateDuration(),
+      saloon_id: id // for redirecting back if needed
+    };
+
+    if (!user) {
+      // Save pending booking
+      sessionStorage.setItem('pendingBooking', JSON.stringify(bookingData));
+      navigate('/auth', { state: { from: `/saloon/${id}`, message: 'Please login to confirm your booking' } });
+      return;
+    }
+
     try {
       setSubmitting(true);
-      
-      let barberIdToUse = selectedBarber;
-      if (selectedBarber === 'general') {
-        const onDutyBarbers = barbers.filter(b => b.is_on_duty);
-        if (onDutyBarbers.length === 0) {
-          alert("No barbers currently on duty.");
-          setSubmitting(false);
-          return;
-        }
-        barberIdToUse = onDutyBarbers[0]._id;
-      }
-
-      const bookingData = {
-        batch_window_id: selectedSlot,
-        barber_id: barberIdToUse,
-        service_ids: selectedServices.map(s => s._id),
-        payment_method: paymentMethod,
-        amount: calculateTotal(),
-        estimated_total_time: calculateDuration()
-      };
-
       const response = await createBooking(bookingData);
       const bookingId = response.booking._id;
       navigate(`/booking/${bookingId}`);

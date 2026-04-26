@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getCustomerBookings } from '../services/bookingService';
+import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
 import { 
   Calendar, Clock, MapPin, ChevronRight, 
@@ -8,11 +9,18 @@ import {
 } from 'lucide-react';
 
 const MyBookingsPage = () => {
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [bookings, setBookings] = useState([]);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all'); // all, upcoming, completed
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate('/auth', { state: { from: '/bookings' } });
+    }
+  }, [user, authLoading, navigate]);
 
   const fetchBookings = async () => {
     try {
@@ -20,7 +28,11 @@ const MyBookingsPage = () => {
       setBookings(response.bookings);
     } catch (err) {
       console.error("Error fetching bookings:", err);
-      setError("Failed to load your bookings.");
+      if (err.response?.status === 401) {
+        navigate('/auth', { state: { from: '/bookings' } });
+      } else {
+        setError("Failed to load your bookings.");
+      }
     } finally {
       setLoading(false);
     }
@@ -37,7 +49,7 @@ const MyBookingsPage = () => {
     return true;
   });
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#fdfcfb] dark:bg-[#0a0a0a]">
         <Loader2 className="w-12 h-12 text-brand-primary animate-spin mb-4" />
@@ -45,6 +57,8 @@ const MyBookingsPage = () => {
       </div>
     );
   }
+
+  if (!user) return null;
 
   return (
     <div className="min-h-screen bg-[#fdfcfb] dark:bg-[#0a0a0a] pt-24 pb-20 px-6">

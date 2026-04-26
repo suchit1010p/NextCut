@@ -1,26 +1,28 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { User, Mail, Phone, Calendar, LogOut, ChevronRight, Settings, Bell, Shield } from 'lucide-react';
+import { User, Mail, Phone, Calendar, LogOut, ChevronRight, Settings, Bell, Shield, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 
 const ProfilePage = () => {
-  const { user, logout } = useAuth();
+  const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
 
-  if (!user) {
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate('/auth', { state: { from: '/profile' } });
+    }
+  }, [user, loading, navigate]);
+
+  if (loading) {
     return (
-      <div className="pt-32 pb-20 px-6 text-center">
-        <h2 className="text-2xl font-bold mb-4">Please log in to view your profile</h2>
-        <button 
-          onClick={() => navigate('/auth')}
-          className="btn-primary"
-        >
-          Go to Login
-        </button>
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-12 h-12 text-brand-primary animate-spin" />
       </div>
     );
   }
+
+  if (!user) return null;
 
   const handleLogout = async () => {
     await logout();

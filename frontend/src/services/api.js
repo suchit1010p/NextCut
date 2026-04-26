@@ -13,7 +13,8 @@ api.interceptors.response.use(
   (response) => response.data,
   (error) => {
     if (error.response?.status === 401) {
-      window.location.href = '/auth';
+      // Don't redirect globally. Let components handle auth state.
+      console.warn('Unauthorized access');
     }
     console.error('API Error:', error.response?.data?.message || error.message);
     return Promise.reject(error);

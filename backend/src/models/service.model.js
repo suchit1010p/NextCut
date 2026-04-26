@@ -25,6 +25,14 @@ const ServiceSchema = new mongoose.Schema({
         type: Boolean,
         default: true,
     },
+    sum_of_ratings: {
+        type: Number,
+        default: 0
+    },
+    total_ratings: {
+        type: Number,
+        default: 0
+    },
     saloon_id: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Saloon',

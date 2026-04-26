@@ -2,14 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, Lock, User, Scissors, ArrowRight, Phone, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { createBooking } from '../services/bookingService';
 
 const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const { login, register } = useAuth();
+  const { login, register, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (user) {
+      navigate('/');
+    }
+  }, [user, navigate]);
 
   // Ensure smooth scroll if needed
   useEffect(() => {
@@ -39,7 +48,28 @@ const AuthPage = () => {
       } else {
         await register(formData.name, formData.email, formData.phone, formData.password);
       }
-      navigate('/');
+      
+      // Check for pending booking
+      const pendingBooking = sessionStorage.getItem('pendingBooking');
+      if (pendingBooking) {
+        try {
+          const bookingData = JSON.parse(pendingBooking);
+          const response = await createBooking(bookingData);
+          sessionStorage.removeItem('pendingBooking');
+          navigate(`/booking/${response.booking._id}`);
+          return;
+        } catch (bookingErr) {
+          console.error("Pending booking failed:", bookingErr);
+          const bookingData = JSON.parse(pendingBooking);
+          sessionStorage.removeItem('pendingBooking');
+          navigate(`/saloon/${bookingData.saloon_id}`, { 
+            state: { error: bookingErr.response?.data?.message || "Failed to complete booking. Please try again." } 
+          });
+          return;
+        }
+      }
+
+      navigate(location.state?.from || '/');
     } catch (err) {
       setError(err.response?.data?.message || "Authentication failed. Please try again.");
     } finally {

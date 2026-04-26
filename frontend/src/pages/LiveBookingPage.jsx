@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getBookingLiveStatus } from '../services/bookingService';
+import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Clock, MapPin, Users, CheckCircle2, 
@@ -10,10 +11,17 @@ import {
 const LiveBookingPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate('/auth', { state: { from: `/booking/${id}` } });
+    }
+  }, [user, authLoading, navigate, id]);
 
   const fetchLiveStatus = async (isManual = false) => {
     try {
@@ -22,7 +30,11 @@ const LiveBookingPage = () => {
       setData(response);
     } catch (err) {
       console.error("Error fetching live status:", err);
-      setError("Failed to fetch live queue status.");
+      if (err.response?.status === 401) {
+        navigate('/auth', { state: { from: `/booking/${id}` } });
+      } else {
+        setError("Failed to fetch live queue status.");
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -36,7 +48,7 @@ const LiveBookingPage = () => {
     return () => clearInterval(interval);
   }, [id]);
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#fdfcfb] dark:bg-[#0a0a0a]">
         <Loader2 className="w-12 h-12 text-brand-primary animate-spin mb-4" />
@@ -44,6 +56,8 @@ const LiveBookingPage = () => {
       </div>
     );
   }
+
+  if (!user) return null;
 
   if (error || !data) {
     return (

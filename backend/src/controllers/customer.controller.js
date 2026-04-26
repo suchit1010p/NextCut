@@ -251,21 +251,26 @@ const getCustomersPresentInBatchWindow = asyncHandler(async (req, res) => {
 });
 
 const createPaidBookingAndAddToQueue = asyncHandler(async (req, res) => {
+
     const batchWindowId = req.body?.batch_window_id || req.body?.batchWindowId;
     const barberId = req.body?.barber_id || req.body?.barberId;
     const serviceId = req.body?.service_id || req.body?.serviceId || null;
     const serviceIdsInput = req.body?.service_ids || req.body?.serviceIds || [];
     const estimatedTotalTimeInput =
         req.body?.estimated_total_time ?? req.body?.estimatedTotalTime;
+
     const amountInput =
         req.body?.amount ??
         req.body?.total_amount ??
         req.body?.totalAmount ??
         req.body?.price;
+
     const paymentMethod =
         req.body?.payment_method || req.body?.paymentMethod || "cash";
+
     const transactionReference =
         req.body?.transaction_reference || req.body?.transactionReference || null;
+
     const customerId = req.user?._id;
 
     if (!customerId) {
@@ -276,11 +281,10 @@ const createPaidBookingAndAddToQueue = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Valid batch window id and barber id are required");
     }
 
+    // this give array as output whether serviceIdsInput is array or single value or not provided at all, it also filters out any falsy values like null, undefined, empty string etc. from the array
     const normalizedServiceIds = Array.isArray(serviceIdsInput)
-        ? serviceIdsInput.filter(Boolean)
-        : serviceIdsInput
-            ? [serviceIdsInput]
-            : [];
+        ? serviceIdsInput.filter(Boolean): serviceIdsInput ? [serviceIdsInput]: [];
+
 
     if (serviceId) {
         normalizedServiceIds.push(serviceId);
@@ -291,6 +295,7 @@ const createPaidBookingAndAddToQueue = asyncHandler(async (req, res) => {
     if (uniqueServiceIds.some((value) => !mongoose.isValidObjectId(value))) {
         throw new ApiError(400, "Invalid service id");
     }
+
 
     const batchWindow = await BatchWindow.findById(batchWindowId);
 

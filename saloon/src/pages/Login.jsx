@@ -30,8 +30,15 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   
-  const { login } = useAuth();
+  const { login, user, role: currentRole } = useAuth();
   const navigate = useNavigate();
+
+  // Redirect if already logged in
+  React.useEffect(() => {
+    if (user && currentRole) {
+      navigate(currentRole === 'barber' ? '/barber-dashboard' : '/');
+    }
+  }, [user, currentRole, navigate]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
