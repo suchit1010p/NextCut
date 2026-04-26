@@ -170,7 +170,7 @@ const CustomersPage = () => {
                       </div>
                     </td>
                     <td>
-                      <span className="table-amount">${booking.amount}</span>
+                      <span className="table-amount">₹{booking.amount}</span>
                     </td>
                     <td>
                       <span className="status-tag" data-status={booking.status}>

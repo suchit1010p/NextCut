@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  DollarSign,
+  IndianRupee,
   Calendar,
   CreditCard,
   ArrowUpRight,
@@ -84,7 +84,7 @@ const Dashboard = () => {
     {
       title: 'Daily Earnings',
       amount: formatCurrency(dashboardData.stats.dailyEarnings),
-      icon: <DollarSign className="stat-icon purple" />,
+      icon: <IndianRupee className="stat-icon purple" />,
       subtitle: 'Completed bookings today',
     },
     {

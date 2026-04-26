@@ -208,7 +208,7 @@ const BarberDashboard = () => {
           <div className="stat-icon gold"><TrendingUp size={24} /></div>
           <div className="stat-info">
             <span className="stat-label">Today's Earnings</span>
-            <span className="stat-value">${stats.todayEarnings}</span>
+            <span className="stat-value">₹{stats.todayEarnings}</span>
           </div>
         </div>
       </div>

@@ -226,7 +226,7 @@ const LiveBookingPage = () => {
               ))}
               <div className="pt-4 border-t border-gray-100 dark:border-white/10 mt-4 flex justify-between items-center">
                 <span className="text-gray-400 font-bold text-xs uppercase">Total Paid</span>
-                <span className="text-xl font-black text-brand-primary">${booking.amount}</span>
+                <span className="text-xl font-black text-brand-primary">₹{booking.amount}</span>
               </div>
             </div>
           </motion.div>

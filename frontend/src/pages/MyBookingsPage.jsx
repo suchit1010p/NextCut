@@ -149,7 +149,7 @@ const MyBookingsPage = () => {
                 <div className="flex flex-row md:flex-col justify-between items-center md:items-end border-t md:border-t-0 md:border-l border-gray-100 dark:border-white/10 pt-6 md:pt-0 md:pl-8">
                   <div className="text-left md:text-right">
                     <p className="text-[10px] text-gray-400 font-bold uppercase mb-1">Total Paid</p>
-                    <p className="text-3xl font-black text-brand-primary">${booking.amount}</p>
+                    <p className="text-3xl font-black text-brand-primary">₹{booking.amount}</p>
                   </div>
                   <div className="w-12 h-12 rounded-2xl bg-gray-50 dark:bg-white/5 flex items-center justify-center text-gray-400 group-hover:bg-brand-primary group-hover:text-white transition-all shadow-sm">
                     <ChevronRight size={24} />

@@ -198,7 +198,7 @@ const SaloonPage = () => {
                     <div className="service-card-content">
                       <div className="service-card-main">
                         <span className="service-card-name">{service.name}</span>
-                        <span className="service-card-price">${service.price}</span>
+                        <span className="service-card-price">₹{service.price}</span>
                       </div>
                       <p className="service-card-desc">{service.description}</p>
                       <div className="service-card-meta">
@@ -341,9 +341,9 @@ const SaloonPage = () => {
                 </div>
                 <div className="grid-2-cols">
                   <div className="input-group">
-                    <label>Price ($)</label>
+                    <label>Price (₹)</label>
                     <div className="input-with-icon">
-                      <span className="currency-prefix">$</span>
+                      <span className="currency-prefix">₹</span>
                       <input type="number" value={serviceForm.price} onChange={(e) => setServiceForm({...serviceForm, price: e.target.value})} required min="0" />
                     </div>
                   </div>

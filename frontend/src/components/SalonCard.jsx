@@ -47,7 +47,7 @@ const SalonCard = ({ salon }) => {
             <span>Open until {salon.closingTime}</span>
           </div>
           <div className="ml-auto text-brand-primary font-bold">
-            Starts at ${salon.startingPrice}
+            Starts at ₹{salon.startingPrice}
           </div>
         </div>
 

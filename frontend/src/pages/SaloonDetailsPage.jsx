@@ -291,7 +291,7 @@ const SaloonDetailsPage = () => {
                     <div className="flex items-center gap-3 text-xs text-gray-500">
                       <span className="flex items-center gap-1"><Clock size={12} /> {service.duration} mins</span>
                       <span className="w-1 h-1 rounded-full bg-gray-300" />
-                      <span>Starts from ${service.price}</span>
+                      <span>Starts from ₹{service.price}</span>
                     </div>
                   </div>
                   <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
@@ -420,7 +420,7 @@ const SaloonDetailsPage = () => {
                       <p className="font-bold text-sm">{service.name}</p>
                       <p className="text-[10px] text-gray-500">{service.duration} mins</p>
                     </div>
-                    <p className="font-bold text-sm">${service.price}</p>
+                    <p className="font-bold text-sm">₹{service.price}</p>
                   </div>
                 ))
               ) : (
@@ -433,15 +433,15 @@ const SaloonDetailsPage = () => {
             <div className="pt-6 border-t border-gray-100 dark:border-white/10 space-y-3 mb-8">
               <div className="flex justify-between text-sm text-gray-500">
                 <span>Subtotal</span>
-                <span>${calculateTotal()}</span>
+                <span>₹{calculateTotal()}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-500">
                 <span>Service Fee</span>
-                <span>$2.00</span>
+                <span>₹2.00</span>
               </div>
               <div className="flex justify-between items-center pt-3 mt-3 border-t border-gray-100 dark:border-white/10">
                 <span className="font-black text-lg">Total Amount</span>
-                <span className="font-black text-2xl text-brand-primary">${calculateTotal() > 0 ? calculateTotal() + 2 : 0}</span>
+                <span className="font-black text-2xl text-brand-primary">₹{calculateTotal() > 0 ? calculateTotal() + 2 : 0}</span>
               </div>
             </div>
 
