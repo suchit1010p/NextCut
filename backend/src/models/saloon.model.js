@@ -30,6 +30,17 @@ const SaloonSchema = new mongoose.Schema({
         required: true,
         min: 1,
     },
+    avgRating: {
+        type: Number,
+        default: 4,
+        min: 0,
+        max: 5,
+    },
+    totalRatings: {
+        type: Number,
+        default: 0,
+        min: 0,
+    },
     imageUrl: {
         type: String,
         default: null,

@@ -27,4 +27,13 @@ export const getCustomerBookings = async () => {
   }
 };
 
+export const rateBookingServices = async (bookingId, ratings) => {
+  try {
+    const response = await api.post(`/customers/bookings/${bookingId}/rate`, { ratings });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
 

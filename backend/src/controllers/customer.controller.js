@@ -25,7 +25,7 @@ const customerControllers = createAuthControllers({
 });
 
 const customerSaloonProjection =
-    "_id name location contact openingHours batchDuration imageUrl createdAt updatedAt";
+    "_id name location contact openingHours batchDuration imageUrl avgRating totalRatings createdAt updatedAt";
 
 const customerServiceProjection =
     "_id name description price duration is_available saloon_id createdAt updatedAt";
@@ -531,6 +531,93 @@ const getBookingLiveStatus = asyncHandler(async (req, res) => {
     );
 });
 
+const rateServices = asyncHandler(async (req, res) => {
+    const { bookingId } = req.params;
+    const { ratings } = req.body; // Array of { serviceId, rating }
+
+    if (!mongoose.isValidObjectId(bookingId)) {
+        throw new ApiError(400, "Invalid booking id");
+    }
+
+    const booking = await Booking.findById(bookingId);
+    if (!booking) {
+        throw new ApiError(404, "Booking not found");
+    }
+
+    if (booking.status !== "completed") {
+        throw new ApiError(400, "Cannot rate services for a booking that is not completed");
+    }
+
+    if (booking.is_rated) {
+        throw new ApiError(400, "This booking has already been rated");
+    }
+
+    const customerId = req.user?._id;
+    if (String(booking.customer_id) !== String(customerId)) {
+        throw new ApiError(403, "You are not authorized to rate this booking");
+    }
+
+    if (!Array.isArray(ratings) || ratings.length === 0) {
+        throw new ApiError(400, "Ratings are required");
+    }
+
+    // Process each rating
+    let totalServiceRating = 0;
+    let ratingCount = 0;
+
+    const session = await mongoose.startSession();
+    session.startTransaction();
+
+    try {
+        for (const item of ratings) {
+            const { serviceId, rating } = item;
+            if (!mongoose.isValidObjectId(serviceId) || typeof rating !== "number" || rating < 1 || rating > 5) {
+                continue;
+            }
+
+            const service = await Service.findById(serviceId).session(session);
+            if (service) {
+                service.sum_of_ratings = (service.sum_of_ratings || 0) + rating;
+                service.total_ratings = (service.total_ratings || 0) + 1;
+                await service.save({ session });
+                
+                totalServiceRating += rating;
+                ratingCount += 1;
+            }
+        }
+
+        if (ratingCount > 0) {
+            const avgRatingForThisBooking = totalServiceRating / ratingCount;
+            
+            // Find saloon
+            const batchWindow = await BatchWindow.findById(booking.batch_window_id).session(session);
+            if (batchWindow) {
+                const saloon = await Saloon.findById(batchWindow.saloon_id).session(session);
+                if (saloon) {
+                    const currentTotalSum = (saloon.avgRating || 0) * (saloon.totalRatings || 0);
+                    saloon.totalRatings = (saloon.totalRatings || 0) + 1;
+                    saloon.avgRating = (currentTotalSum + avgRatingForThisBooking) / saloon.totalRatings;
+                    await saloon.save({ session });
+                }
+            }
+        }
+
+        booking.is_rated = true;
+        await booking.save({ session });
+
+        await session.commitTransaction();
+        session.endSession();
+
+        return res.status(200).json(
+            new ApiResponse(200, {}, "Ratings submitted successfully")
+        );
+    } catch (error) {
+        await session.abortTransaction();
+        session.endSession();
+        throw error;
+    }
+});
+
 export const registerCustomer = customerControllers.register;
 export const loginCustomer = customerControllers.login;
 export const refreshCustomerAccessToken = customerControllers.refreshAccessToken;
@@ -544,6 +631,7 @@ export {
     getSaloonDetailsForCustomer,
     getBookingLiveStatus,
     getMyBookings,
+    rateServices,
 };
 
 

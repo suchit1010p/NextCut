@@ -60,6 +60,10 @@ const BookingSchema = new mongoose.Schema({
         type: Date,
         default: Date.now,
     },
+    is_rated: {
+        type: Boolean,
+        default: false,
+    },
 }, { timestamps: true });
 
 BookingSchema.index({

@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getBookingLiveStatus } from '../services/bookingService';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Clock, MapPin, Users, CheckCircle2, 
-  ArrowLeft, RefreshCcw, Scissors, AlertCircle, Loader2
+  ArrowLeft, RefreshCcw, Scissors, AlertCircle, Loader2, Star, Send
 } from 'lucide-react';
+import { getBookingLiveStatus, rateBookingServices } from '../services/bookingService';
 
 const LiveBookingPage = () => {
   const { id } = useParams();
@@ -16,6 +16,9 @@ const LiveBookingPage = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [ratings, setRatings] = useState({});
+  const [ratingSubmitted, setRatingSubmitted] = useState(false);
+  const [isSubmittingRating, setIsSubmittingRating] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -47,6 +50,36 @@ const LiveBookingPage = () => {
     const interval = setInterval(() => fetchLiveStatus(), 30000);
     return () => clearInterval(interval);
   }, [id]);
+
+  const handleRatingChange = (serviceId, value) => {
+    setRatings(prev => ({ ...prev, [serviceId]: value }));
+  };
+
+  const submitRatings = async () => {
+    if (!booking || !booking.service_ids) return;
+
+    const ratingsArray = booking.service_ids.map(service => ({
+      serviceId: service._id,
+      rating: ratings[service._id] || 0
+    }));
+
+    if (ratingsArray.some(r => r.rating === 0)) {
+      alert("Please rate all services");
+      return;
+    }
+
+    setIsSubmittingRating(true);
+    try {
+      await rateBookingServices(id, ratingsArray);
+      setRatingSubmitted(true);
+      fetchLiveStatus();
+    } catch (err) {
+      console.error("Rating error:", err);
+      alert(err.response?.data?.message || "Failed to submit ratings");
+    } finally {
+      setIsSubmittingRating(false);
+    }
+  };
 
   if (authLoading || loading) {
     return (
@@ -114,7 +147,47 @@ const LiveBookingPage = () => {
                   <CheckCircle2 size={48} />
                 </div>
                 <h2 className="text-3xl font-black mb-2">Service Completed!</h2>
-                <p className="text-gray-500">We hope you enjoyed your visit at {booking.batch_window_id?.saloon_id?.name}</p>
+                <p className="text-gray-500 mb-8">We hope you enjoyed your visit at {booking.batch_window_id?.saloon_id?.name}</p>
+                
+                {!booking.is_rated && !ratingSubmitted ? (
+                  <div className="mt-8 p-6 bg-white dark:bg-white/5 rounded-3xl border border-gray-100 dark:border-white/10 max-w-md mx-auto">
+                    <h3 className="text-lg font-bold mb-4">Rate your services</h3>
+                    <div className="space-y-6">
+                      {booking.service_ids?.map(service => (
+                        <div key={service._id} className="text-left">
+                          <p className="text-sm font-bold mb-2">{service.name}</p>
+                          <div className="flex gap-2">
+                            {[1, 2, 3, 4, 5].map(star => (
+                              <button
+                                key={star}
+                                onClick={() => handleRatingChange(service._id, star)}
+                                className={`p-1 transition-all ${ (ratings[service._id] || 0) >= star ? 'text-yellow-400 scale-110' : 'text-gray-300' }`}
+                              >
+                                <Star size={24} fill={ (ratings[service._id] || 0) >= star ? 'currentColor' : 'none' } />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      onClick={submitRatings}
+                      disabled={isSubmittingRating || Object.keys(ratings).length < (booking.service_ids?.length || 0)}
+                      className="w-full mt-8 py-4 bg-brand-primary text-white rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-brand-primary/20"
+                    >
+                      {isSubmittingRating ? <Loader2 className="animate-spin" size={20} /> : <><Send size={18} /> Submit Feedback</>}
+                    </button>
+                  </div>
+                ) : (
+                  <motion.div 
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="mt-8 p-6 bg-green-500/10 text-green-600 rounded-3xl border border-green-500/20 max-w-md mx-auto flex items-center justify-center gap-3"
+                  >
+                    <CheckCircle2 size={20} />
+                    <p className="font-bold">Thank you for your feedback!</p>
+                  </motion.div>
+                )}
               </div>
             ) : isCancelled ? (
               <div className="py-12">

@@ -11,7 +11,8 @@ import {
     refreshCustomerAccessToken,
     registerCustomer,
     getBookingLiveStatus,
-    getMyBookings
+    getMyBookings,
+    rateServices
 } from "../controllers/customer.controller.js";
 import { verifyCustomerJWT } from "../middlewares/auth.middleware.js";
 
@@ -29,6 +30,7 @@ router.get("/batch-windows/:batchWindowId/customers", getCustomersPresentInBatch
 router.post("/bookings", verifyCustomerJWT, createPaidBookingAndAddToQueue);
 router.get("/bookings", verifyCustomerJWT, getMyBookings);
 router.get("/bookings/:bookingId/live", verifyCustomerJWT, getBookingLiveStatus);
+router.post("/bookings/:bookingId/rate", verifyCustomerJWT, rateServices);
 
 
 export default router;

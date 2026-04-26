@@ -171,7 +171,7 @@ const SaloonDetailsPage = () => {
           >
             <div className="flex items-center gap-2 mb-2 text-brand-primary font-bold bg-white/10 backdrop-blur-md w-fit px-3 py-1 rounded-full text-xs">
               <Star size={14} className="fill-brand-primary" />
-              <span>4.9 (250+ Reviews)</span>
+              <span>{saloon.avgRating?.toFixed(1) || '4.0'} ({saloon.totalRatings || 0}+ Reviews)</span>
             </div>
             <h1 className="text-4xl md:text-6xl font-black text-white mb-4">{saloon.name}</h1>
             <div className="flex items-center gap-4 text-white/80 text-sm">

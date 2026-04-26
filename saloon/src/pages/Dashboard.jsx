@@ -7,6 +7,7 @@ import {
   Clock3,
   Loader2,
   TrendingUp,
+  Star,
 } from 'lucide-react';
 import { getOwnerDashboard } from '../services/authService';
 import { useAuth } from '../context/AuthContext';
@@ -98,6 +99,12 @@ const Dashboard = () => {
       amount: formatCurrency(dashboardData.stats.totalEarnings),
       icon: <CreditCard className="stat-icon green" />,
       subtitle: `${dashboardData.stats.completedBookings} completed of ${dashboardData.stats.totalBookings} total bookings`,
+    },
+    {
+      title: 'Average Rating',
+      amount: dashboardData.stats.avgRating?.toFixed(1) || 'N/A',
+      icon: <Star className="stat-icon gold" />,
+      subtitle: `${dashboardData.stats.totalRatings || 0} total reviews`,
     },
   ]), [dashboardData.stats]);
 

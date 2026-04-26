@@ -679,7 +679,7 @@ const getOwnerDashboard = asyncHandler(async (req, res) => {
     }
 
     const saloons = await Saloon.find({ owner_id: ownerId })
-        .select("_id name location contact")
+        .select("_id name location contact avgRating totalRatings")
         .lean();
 
     if (!saloons.length) {
@@ -772,6 +772,8 @@ const getOwnerDashboard = asyncHandler(async (req, res) => {
                 totalEarnings: analytics.totals.totalEarnings,
                 totalBookings: analytics.totals.bookingCount,
                 completedBookings: analytics.totals.completedBookingCount,
+                avgRating: saloons.reduce((sum, s) => sum + (s.avgRating || 0) * (s.totalRatings || 0), 0) / (saloons.reduce((sum, s) => sum + (s.totalRatings || 0), 0) || 1),
+                totalRatings: saloons.reduce((sum, s) => sum + (s.totalRatings || 0), 0),
             },
             chart,
             recentAppointments,

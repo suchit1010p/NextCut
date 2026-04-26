@@ -23,7 +23,8 @@ const SalonCard = ({ salon }) => {
         />
         <div className="absolute top-4 right-4 bg-white/90 dark:bg-slate-800/90 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm">
           <Star size={14} className="fill-brand-primary text-brand-primary" />
-          <span>{salon.rating?.toFixed(1) || '4.5'}</span>
+          <span>{salon.avgRating?.toFixed(1) || '4.0'}</span>
+          {salon.totalRatings > 0 && <span className="text-gray-400 font-normal ml-0.5">({salon.totalRatings})</span>}
         </div>
         {salon.featured && (
           <div className="absolute top-4 left-4 bg-brand-secondary text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg shadow-brand-secondary/20">
