@@ -28,7 +28,7 @@ const customerSaloonProjection =
     "_id name location contact openingHours batchDuration imageUrl avgRating totalRatings createdAt updatedAt";
 
 const customerServiceProjection =
-    "_id name description price duration is_available saloon_id createdAt updatedAt";
+    "_id name description price duration is_available saloon_id sum_of_ratings total_ratings createdAt updatedAt";
 
 const customerBarberProjection =
     "_id name phone saloon_id is_on_duty createdAt updatedAt";

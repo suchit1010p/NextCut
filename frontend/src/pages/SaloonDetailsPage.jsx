@@ -3,8 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { getSaloonDetails, getBarbersForSaloon } from '../services/saloonService';
 import { createBooking } from '../services/bookingService';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Clock, MapPin, Star, ChevronLeft, Check, Users, 
+import {
+  Clock, MapPin, Star, ChevronLeft, Check, Users,
   CreditCard, Wallet, ShoppingBag, ArrowRight, Loader2, Info
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -13,14 +13,14 @@ const SaloonDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [saloon, setSaloon] = useState(null);
   const [services, setServices] = useState([]);
   const [slots, setSlots] = useState([]);
   const [barbers, setBarbers] = useState([]);
-  
+
   const [selectedServices, setSelectedServices] = useState([]);
   const [selectedBarber, setSelectedBarber] = useState('general');
   const [selectedSlot, setSelectedSlot] = useState(null);
@@ -33,12 +33,12 @@ const SaloonDetailsPage = () => {
         setLoading(true);
         const detailsData = await getSaloonDetails(id);
         const barbersData = await getBarbersForSaloon(id);
-        
+
         setSaloon(detailsData.saloon);
         setServices(detailsData.services);
         setSlots(detailsData.slots);
         setBarbers(barbersData.barbers);
-        
+
         // Auto-select first open slot if available
         const firstOpen = detailsData.slots.find(s => s.status === 'open');
         if (firstOpen) setSelectedSlot(firstOpen._id);
@@ -150,14 +150,14 @@ const SaloonDetailsPage = () => {
     <div className="pt-24 pb-32">
       {/* Header / Hero */}
       <div className="relative h-[40vh] md:h-[50vh] w-full overflow-hidden">
-        <img 
-          src={saloon.imageUrl || "/images/salon1.png"} 
+        <img
+          src={saloon.imageUrl || "/images/salon1.png"}
           alt={saloon.name}
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-        
-        <button 
+
+        <button
           onClick={() => navigate(-1)}
           className="absolute top-6 left-6 w-10 h-10 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/40 transition-all"
         >
@@ -198,23 +198,21 @@ const SaloonDetailsPage = () => {
               </div>
               <h2 className="text-2xl font-bold">Select Time Slot</h2>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {slots.length > 0 ? slots.map((slot) => {
                 const isSelected = selectedSlot === slot._id;
                 const isOpen = slot.status === 'open';
-                
+
                 return (
                   <div
                     key={slot._id}
                     onClick={() => isOpen && setSelectedSlot(slot._id)}
-                    className={`p-6 rounded-3xl border-2 transition-all relative ${
-                      !isOpen ? 'opacity-50 cursor-not-allowed bg-gray-50 dark:bg-white/5' : 'cursor-pointer'
-                    } ${
-                      isSelected
+                    className={`p-6 rounded-3xl border-2 transition-all relative ${!isOpen ? 'opacity-50 cursor-not-allowed bg-gray-50 dark:bg-white/5' : 'cursor-pointer'
+                      } ${isSelected
                         ? 'border-brand-primary bg-brand-primary/5 ring-4 ring-brand-primary/10'
                         : isOpen ? 'border-white dark:border-white/5 bg-white dark:bg-white/5 hover:border-brand-primary/30' : 'border-transparent'
-                    }`}
+                      }`}
                   >
                     <div className="flex justify-between items-start mb-4">
                       <div>
@@ -225,9 +223,8 @@ const SaloonDetailsPage = () => {
                           {new Date(slot.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
                         </p>
                       </div>
-                      <span className={`text-[10px] px-2 py-1 rounded-full font-black uppercase ${
-                        isOpen ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
-                      }`}>
+                      <span className={`text-[10px] px-2 py-1 rounded-full font-black uppercase ${isOpen ? 'bg-green-500/10 text-green-500' : 'bg-red-500/10 text-red-500'
+                        }`}>
                         {slot.status}
                       </span>
                     </div>
@@ -280,25 +277,33 @@ const SaloonDetailsPage = () => {
                 <div
                   key={service._id}
                   onClick={() => toggleService(service)}
-                  className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex justify-between items-center group ${
-                    selectedServices.find(s => s._id === service._id)
+                  className={`p-5 rounded-2xl border-2 transition-all cursor-pointer flex justify-between items-center group ${selectedServices.find(s => s._id === service._id)
                       ? 'border-brand-primary bg-brand-primary/5 ring-4 ring-brand-primary/10'
                       : 'border-white dark:border-white/5 bg-white dark:bg-white/5 hover:border-brand-primary/30'
-                  }`}
+                    }`}
                 >
                   <div className="flex-1">
                     <h3 className="font-bold mb-1 group-hover:text-brand-primary transition-colors">{service.name}</h3>
                     <div className="flex items-center gap-3 text-xs text-gray-500">
                       <span className="flex items-center gap-1"><Clock size={12} /> {service.duration} mins</span>
                       <span className="w-1 h-1 rounded-full bg-gray-300" />
-                      <span>Starts from ₹{service.price}</span>
+                      <span>Value: ₹{service.price}</span>
+                      <span className="w-1 h-1 rounded-full bg-gray-300" />
+                      <span className="flex items-center gap-1">
+                        <Star size={12} className="text-yellow-400 fill-yellow-400" />
+                        <span className="font-bold">
+                          {service.total_ratings > 0
+                            ? (service.sum_of_ratings / service.total_ratings).toFixed(1)
+                            : "5.0"}
+                        </span>
+                        <span className="text-[10px] text-gray-400">({service.total_ratings || 0})</span>
+                      </span>
                     </div>
                   </div>
-                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
-                    selectedServices.find(s => s._id === service._id)
+                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${selectedServices.find(s => s._id === service._id)
                       ? 'bg-brand-primary border-brand-primary text-white scale-110'
                       : 'border-gray-300 dark:border-gray-600'
-                  }`}>
+                    }`}>
                     {selectedServices.find(s => s._id === service._id) && <Check size={14} />}
                   </div>
                 </div>
@@ -318,11 +323,10 @@ const SaloonDetailsPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div
                 onClick={() => setSelectedBarber('general')}
-                className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                  selectedBarber === 'general'
+                className={`p-4 rounded-2xl border-2 cursor-pointer transition-all ${selectedBarber === 'general'
                     ? 'border-brand-primary bg-brand-primary/5 ring-4 ring-brand-primary/10'
                     : 'border-white dark:border-white/5 bg-white dark:bg-white/5 hover:border-brand-primary/30'
-                }`}
+                  }`}
               >
                 <div className="w-12 h-12 rounded-full bg-gray-200 dark:bg-white/10 flex items-center justify-center mb-3">
                   <Users size={24} className="text-gray-500" />
@@ -335,13 +339,11 @@ const SaloonDetailsPage = () => {
                 <div
                   key={barber._id}
                   onClick={() => barber.is_on_duty && setSelectedBarber(barber._id)}
-                  className={`p-4 rounded-2xl border-2 transition-all relative ${
-                    !barber.is_on_duty ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                  } ${
-                    selectedBarber === barber._id
+                  className={`p-4 rounded-2xl border-2 transition-all relative ${!barber.is_on_duty ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                    } ${selectedBarber === barber._id
                       ? 'border-brand-primary bg-brand-primary/5 ring-4 ring-brand-primary/10'
                       : 'border-white dark:border-white/5 bg-white dark:bg-white/5 hover:border-brand-primary/30'
-                  }`}
+                    }`}
                 >
                   {!barber.is_on_duty && (
                     <span className="absolute top-2 right-2 text-[8px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-bold">OFF DUTY</span>
@@ -368,11 +370,10 @@ const SaloonDetailsPage = () => {
             <div className="flex flex-col md:flex-row gap-4">
               <div
                 onClick={() => setPaymentMethod('online')}
-                className={`flex-1 p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-center gap-4 ${
-                  paymentMethod === 'online'
+                className={`flex-1 p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-center gap-4 ${paymentMethod === 'online'
                     ? 'border-brand-primary bg-brand-primary/5 ring-4 ring-brand-primary/10'
                     : 'border-white dark:border-white/5 bg-white dark:bg-white/5 hover:border-brand-primary/30'
-                }`}
+                  }`}
               >
                 <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500">
                   <CreditCard size={20} />
@@ -386,11 +387,10 @@ const SaloonDetailsPage = () => {
 
               <div
                 onClick={() => setPaymentMethod('cash')}
-                className={`flex-1 p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-center gap-4 ${
-                  paymentMethod === 'cash'
+                className={`flex-1 p-5 rounded-2xl border-2 cursor-pointer transition-all flex items-center gap-4 ${paymentMethod === 'cash'
                     ? 'border-brand-primary bg-brand-primary/5 ring-4 ring-brand-primary/10'
                     : 'border-white dark:border-white/5 bg-white dark:bg-white/5 hover:border-brand-primary/30'
-                }`}
+                  }`}
               >
                 <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center text-green-500">
                   <Wallet size={20} />
@@ -409,9 +409,9 @@ const SaloonDetailsPage = () => {
         <div className="lg:sticky lg:top-28 h-fit">
           <div className="glass-card rounded-3xl p-8 shadow-2xl border-brand-primary/10 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-brand-primary/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl" />
-            
+
             <h2 className="text-2xl font-black mb-6">Booking Summary</h2>
-            
+
             <div className="space-y-4 mb-8">
               {selectedServices.length > 0 ? (
                 selectedServices.map(service => (
@@ -455,11 +455,10 @@ const SaloonDetailsPage = () => {
             <button
               onClick={handleBooking}
               disabled={selectedServices.length === 0 || submitting}
-              className={`w-full py-5 rounded-2xl font-black text-white flex items-center justify-center gap-3 transition-all shadow-xl shadow-brand-primary/20 ${
-                selectedServices.length === 0 || submitting
+              className={`w-full py-5 rounded-2xl font-black text-white flex items-center justify-center gap-3 transition-all shadow-xl shadow-brand-primary/20 ${selectedServices.length === 0 || submitting
                   ? 'bg-gray-300 cursor-not-allowed'
                   : 'bg-brand-primary hover:scale-[1.02] active:scale-[0.98]'
-              }`}
+                }`}
             >
               {submitting ? (
                 <Loader2 className="animate-spin" />
