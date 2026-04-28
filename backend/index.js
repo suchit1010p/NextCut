@@ -7,7 +7,7 @@ const { app } = await import("./src/app.js");
 
 connectDB()
     .then(() => {
-        app.listen(process.env.PORT || 8000, () => {
+        app.listen(process.env.PORT || 8000, "0.0.0.0", () => {
             console.log(`server is running on ${process.env.PORT || 8000}`);
         });
     })
