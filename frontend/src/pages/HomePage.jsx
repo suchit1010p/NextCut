@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import SalonCard from '../components/SalonCard';
 import { motion } from 'framer-motion';
-import { MapPin, Navigation } from 'lucide-react';
+import { MapPin, Navigation, Sparkles } from 'lucide-react';
 import { useSearch } from '../context/SearchContext';
-import { getSaloons } from '../services/saloonService';
+import { getRecommendedSaloons, getSaloons } from '../services/saloonService';
 
 const MOCK_FALLBACK = [
   {
@@ -43,6 +43,7 @@ const MOCK_FALLBACK = [
 
 const HomePage = () => {
   const [saloons, setSaloons] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
   const [userLocation, setUserLocation] = useState(null);
   const [loading, setLoading] = useState(true);
   const { searchQuery } = useSearch();
@@ -67,6 +68,28 @@ const HomePage = () => {
           setSaloons(mappedSaloons);
         } else {
           setSaloons(MOCK_FALLBACK);
+        }
+
+        try {
+          const recommendedData = await getRecommendedSaloons({ limit: 3 });
+          const mappedRecommendations = (recommendedData?.recommendations || []).map((item) => ({
+            id: item.bestSaloon._id,
+            name: item.bestSaloon.name,
+            image: item.bestSaloon.imageUrl || "/images/salon2.png",
+            avgRating: item.bestSaloon.avgRating,
+            totalRatings: item.bestSaloon.totalRatings,
+            address: item.bestSaloon.location || "Nearby",
+            distance: (Math.random() * 5).toFixed(1),
+            closingTime: item.bestSaloon.openingHours?.close || "9:00 PM",
+            startingPrice: item.matchingService?.price || 30,
+            featured: true,
+            recommendedService: item.service?.name,
+            recommendationReason: item.reason,
+          }));
+
+          setRecommendations(mappedRecommendations);
+        } catch {
+          setRecommendations([]);
         }
       } catch (error) {
         console.error("Failed to fetch saloons:", error);
@@ -126,6 +149,27 @@ const HomePage = () => {
 
       {/* Salons Grid */}
       <section>
+        {recommendations.length > 0 && (
+          <div className="mb-14">
+            <div className="flex items-end justify-between mb-8">
+              <div>
+                <div className="flex items-center gap-2 text-brand-primary font-bold text-sm mb-2">
+                  <Sparkles size={16} />
+                  <span>BASED ON YOUR BOOKINGS</span>
+                </div>
+                <h2 className="text-3xl font-bold mb-2">Recommended for You</h2>
+                <p className="text-gray-500">Best salons for services you already like</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {recommendations.map((salon) => (
+                <SalonCard key={`${salon.id}-${salon.recommendedService}`} salon={salon} />
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="flex items-end justify-between mb-8">
           <div>
             <h2 className="text-3xl font-bold mb-2">Nearby Salons</h2>

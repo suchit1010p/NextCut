@@ -28,13 +28,18 @@ const SalonCard = ({ salon }) => {
         </div>
         {salon.featured && (
           <div className="absolute top-4 left-4 bg-brand-secondary text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg shadow-brand-secondary/20">
-            Premium
+            {salon.recommendedService ? "Recommended" : "Premium"}
           </div>
         )}
       </div>
 
       <div className="p-6">
         <h3 className="text-xl font-bold mb-2 group-hover:text-brand-primary transition-colors">{salon.name}</h3>
+        {salon.recommendedService && (
+          <div className="mb-3 rounded-xl bg-brand-primary/10 px-3 py-2 text-xs font-semibold text-brand-primary">
+            Best for {salon.recommendedService}
+          </div>
+        )}
         
         <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-4">
           <MapPin size={14} />
@@ -48,7 +53,7 @@ const SalonCard = ({ salon }) => {
             <span>Open until {salon.closingTime}</span>
           </div>
           <div className="ml-auto text-brand-primary font-bold">
-            Starts at ₹{salon.startingPrice}
+            Starts at Rs. {salon.startingPrice}
           </div>
         </div>
 
@@ -61,4 +66,3 @@ const SalonCard = ({ salon }) => {
 };
 
 export default SalonCard;
-

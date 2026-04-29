@@ -10,6 +10,7 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ACTIVE_QUEUE_BOOKING_STATUSES, getNextQueuePosition } from "../utils/booking.utils.js";
+import { buildSaloonRecommendationsForCustomer } from "../recommandation-service/recommand.js";
 import mongoose from "mongoose";
 
 const customerControllers = createAuthControllers({
@@ -475,6 +476,28 @@ const getMyBookings = asyncHandler(async (req, res) => {
     );
 });
 
+const getRecommendedSaloons = asyncHandler(async (req, res) => {
+    const customerId = req.user?._id;
+
+    if (!customerId) {
+        throw new ApiError(401, "Unauthorized customer request");
+    }
+
+    const recommendationsPayload = await buildSaloonRecommendationsForCustomer({
+        customerId,
+        limit: req.query?.limit,
+        alternativesLimit: req.query?.alternativesLimit,
+    });
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            recommendationsPayload,
+            "Saloon recommendations fetched successfully"
+        )
+    );
+});
+
 const getBookingLiveStatus = asyncHandler(async (req, res) => {
     const { bookingId } = req.params;
 
@@ -678,10 +701,10 @@ export {
     getCustomersPresentInBatchWindow,
     getSaloonsForCustomers,
     getSaloonDetailsForCustomer,
+    getRecommendedSaloons,
     getBookingLiveStatus,
     getMyBookings,
     rateServices,
     cancelBooking,
 };
-
 

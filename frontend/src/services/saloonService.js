@@ -9,6 +9,11 @@ export const getSaloons = async () => {
   }
 };
 
+export const getRecommendedSaloons = async (params = {}) => {
+  const response = await api.get('/customers/recommendations', { params });
+  return response.data;
+};
+
 export const getSaloonDetails = async (saloonId) => {
   try {
     const response = await api.get(`/customers/saloons/${saloonId}`);
@@ -26,4 +31,3 @@ export const getBarbersForSaloon = async (saloonId) => {
     throw error;
   }
 };
-
