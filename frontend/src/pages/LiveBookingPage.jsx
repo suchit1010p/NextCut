@@ -28,6 +28,11 @@ const LiveBookingPage = () => {
   }, [user, authLoading, navigate, id]);
 
   const fetchLiveStatus = async (isManual = false) => {
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
     try {
       if (isManual) setRefreshing(true);
       const response = await getBookingLiveStatus(id);
@@ -46,11 +51,19 @@ const LiveBookingPage = () => {
   };
 
   useEffect(() => {
+    if (authLoading) {
+      return undefined;
+    }
+
+    if (!user) {
+      return undefined;
+    }
+
     fetchLiveStatus();
     // Auto refresh every 30 seconds
     const interval = setInterval(() => fetchLiveStatus(), 30000);
     return () => clearInterval(interval);
-  }, [id]);
+  }, [id, authLoading, user]);
 
   const handleRatingChange = (serviceId, value) => {
     setRatings(prev => ({ ...prev, [serviceId]: value }));

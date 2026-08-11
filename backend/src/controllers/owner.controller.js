@@ -9,6 +9,7 @@ import { sanitizeUser } from "../utils/auth.utils.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { ensureActiveSlotsForSaloons } from "../utils/slot.utils.js";
 import mongoose from "mongoose";
 
 const ownerControllers = createAuthControllers({
@@ -264,6 +265,8 @@ const createSaloon = asyncHandler(async (req, res) => {
         imageUrl: imageUrl || req.body?.image_url || null,
         imageKey: imageKey || req.body?.image_key || null,
     });
+
+    await ensureActiveSlotsForSaloons([saloon]);
 
     return res.status(201).json(
         new ApiResponse(201, {

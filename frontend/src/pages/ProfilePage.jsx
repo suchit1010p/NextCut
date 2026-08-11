@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { User, Mail, Phone, Calendar, LogOut, ChevronRight, Settings, Bell, Shield, Loader2 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 
 const ProfilePage = () => {
@@ -30,19 +29,15 @@ const ProfilePage = () => {
   };
 
   const menuItems = [
-    { icon: <Calendar size={20} />, label: 'My Bookings', count: 3 },
+    { icon: <Calendar size={20} />, label: 'My Bookings', count: 3, path: '/bookings' },
     { icon: <Bell size={20} />, label: 'Notifications', count: 0 },
-    { icon: <Shield size={20} />, label: 'Privacy & Security' },
-    { icon: <Settings size={20} />, label: 'Settings' },
+    { icon: <Shield size={20} />, label: 'Privacy & Security', path: '/privacy-security' },
+    { icon: <Settings size={20} />, label: 'Settings', path: '/settings' },
   ];
 
   return (
     <div className="pt-32 pb-20 px-6 md:px-12 max-w-4xl mx-auto">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass-card rounded-3xl p-8 mb-8"
-      >
+      <div className="glass-card rounded-3xl p-8 mb-8">
         <div className="flex flex-col md:flex-row items-center gap-8">
           <div className="relative">
             <div className="w-32 h-32 rounded-full bg-brand-primary/10 flex items-center justify-center text-brand-primary border-4 border-white dark:border-slate-800 shadow-xl overflow-hidden">
@@ -79,15 +74,13 @@ const ProfilePage = () => {
             <span>Logout</span>
           </button>
         </div>
-      </motion.div>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {menuItems.map((item, index) => (
-          <motion.div
+        {menuItems.map((item) => (
+          <div
             key={item.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
+            onClick={() => item.path && navigate(item.path)}
             className="glass-card rounded-2xl p-6 flex items-center gap-4 cursor-pointer group hover:border-brand-primary/30 transition-all"
           >
             <div className="w-12 h-12 rounded-xl bg-brand-primary/10 flex items-center justify-center text-brand-primary group-hover:scale-110 transition-transform">
@@ -100,7 +93,7 @@ const ProfilePage = () => {
               )}
             </div>
             <ChevronRight size={20} className="text-gray-400 group-hover:translate-x-1 transition-transform" />
-          </motion.div>
+          </div>
         ))}
       </div>
     </div>

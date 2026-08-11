@@ -12,13 +12,14 @@ const AuthPage = () => {
   const { login, register, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const redirectPath = location.state?.from || '/';
 
   // Redirect if already logged in
   useEffect(() => {
     if (user) {
-      navigate('/');
+      navigate(redirectPath, { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, navigate, redirectPath]);
 
   // Ensure smooth scroll if needed
   useEffect(() => {
@@ -69,7 +70,7 @@ const AuthPage = () => {
         }
       }
 
-      navigate(location.state?.from || '/');
+      navigate(redirectPath);
     } catch (err) {
       setError(err.response?.data?.message || "Authentication failed. Please try again.");
     } finally {

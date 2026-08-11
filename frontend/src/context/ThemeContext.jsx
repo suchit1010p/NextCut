@@ -18,10 +18,11 @@ export const ThemeProvider = ({ children }) => {
     }
   }, [isDarkMode]);
 
-  const toggleTheme = () => setIsDarkMode(!isDarkMode);
+  const toggleTheme = () => setIsDarkMode((current) => !current);
+  const setThemeMode = (mode) => setIsDarkMode(mode === 'dark');
 
   return (
-    <ThemeContext.Provider value={{ isDarkMode, toggleTheme }}>
+    <ThemeContext.Provider value={{ isDarkMode, toggleTheme, setThemeMode }}>
       {children}
     </ThemeContext.Provider>
   );

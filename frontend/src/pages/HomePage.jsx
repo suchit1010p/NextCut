@@ -3,6 +3,7 @@ import SalonCard from '../components/SalonCard';
 import { motion } from 'framer-motion';
 import { MapPin, Navigation, Sparkles } from 'lucide-react';
 import { useSearch } from '../context/SearchContext';
+import { useAuth } from '../context/AuthContext';
 import { getRecommendedSaloons, getSaloons } from '../services/saloonService';
 
 const MOCK_FALLBACK = [
@@ -44,12 +45,13 @@ const MOCK_FALLBACK = [
 const HomePage = () => {
   const [saloons, setSaloons] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
-  const [userLocation, setUserLocation] = useState(null);
+  const [userLocation] = useState("San Francisco, CA");
   const [loading, setLoading] = useState(true);
   const { searchQuery } = useSearch();
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchSaloons = async () => {
       try {
         const data = await getSaloons();
         if (data && data.length > 0) {
@@ -70,27 +72,6 @@ const HomePage = () => {
           setSaloons(MOCK_FALLBACK);
         }
 
-        try {
-          const recommendedData = await getRecommendedSaloons({ limit: 3 });
-          const mappedRecommendations = (recommendedData?.recommendations || []).map((item) => ({
-            id: item.bestSaloon._id,
-            name: item.bestSaloon.name,
-            image: item.bestSaloon.imageUrl || "/images/salon2.png",
-            avgRating: item.bestSaloon.avgRating,
-            totalRatings: item.bestSaloon.totalRatings,
-            address: item.bestSaloon.location || "Nearby",
-            distance: (Math.random() * 5).toFixed(1),
-            closingTime: item.bestSaloon.openingHours?.close || "9:00 PM",
-            startingPrice: item.matchingService?.price || 30,
-            featured: true,
-            recommendedService: item.service?.name,
-            recommendationReason: item.reason,
-          }));
-
-          setRecommendations(mappedRecommendations);
-        } catch {
-          setRecommendations([]);
-        }
       } catch (error) {
         console.error("Failed to fetch saloons:", error);
         setSaloons(MOCK_FALLBACK);
@@ -99,9 +80,44 @@ const HomePage = () => {
       }
     };
 
-    fetchData();
-    setUserLocation("San Francisco, CA");
+    fetchSaloons();
   }, []);
+
+  useEffect(() => {
+    if (authLoading) {
+      return;
+    }
+
+    if (!user) {
+      return;
+    }
+
+    const fetchRecommendations = async () => {
+      try {
+        const recommendedData = await getRecommendedSaloons({ limit: 3 });
+        const mappedRecommendations = (recommendedData?.recommendations || []).map((item) => ({
+          id: item.bestSaloon._id,
+          name: item.bestSaloon.name,
+          image: item.bestSaloon.imageUrl || "/images/salon2.png",
+          avgRating: item.bestSaloon.avgRating,
+          totalRatings: item.bestSaloon.totalRatings,
+          address: item.bestSaloon.location || "Nearby",
+          distance: (Math.random() * 5).toFixed(1),
+          closingTime: item.bestSaloon.openingHours?.close || "9:00 PM",
+          startingPrice: item.matchingService?.price || 30,
+          featured: true,
+          recommendedService: item.service?.name,
+          recommendationReason: item.reason,
+        }));
+
+        setRecommendations(mappedRecommendations);
+      } catch {
+        setRecommendations([]);
+      }
+    };
+
+    fetchRecommendations();
+  }, [authLoading, user]);
 
   const filteredSalons = saloons.filter(salon => 
     salon.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -149,7 +165,7 @@ const HomePage = () => {
 
       {/* Salons Grid */}
       <section>
-        {recommendations.length > 0 && (
+        {user && recommendations.length > 0 && (
           <div className="mb-14">
             <div className="flex items-end justify-between mb-8">
               <div>

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-brand-primary: #10B981;    /* Finance Green */
   --color-brand-secondary: #2563EB;  /* Finance Blue */

@@ -23,6 +23,10 @@ const MyBookingsPage = () => {
   }, [user, authLoading, navigate]);
 
   const fetchBookings = async () => {
+    if (!user) {
+      return;
+    }
+
     try {
       const response = await getCustomerBookings();
       setBookings(response.bookings);
@@ -39,8 +43,16 @@ const MyBookingsPage = () => {
   };
 
   useEffect(() => {
+    if (authLoading) {
+      return;
+    }
+
+    if (!user) {
+      return;
+    }
+
     fetchBookings();
-  }, []);
+  }, [authLoading, user]);
 
   const filteredBookings = bookings.filter(b => {
     if (filter === 'all') return true;

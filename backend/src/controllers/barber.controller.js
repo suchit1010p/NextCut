@@ -10,6 +10,7 @@ import {
     buildActiveQueueFilter,
     normalizeQueuePositions,
 } from "../utils/booking.utils.js";
+import { ensureActiveSlotsForSaloons } from "../utils/slot.utils.js";
 import mongoose from "mongoose";
 
 const barberControllers = createAuthControllers({
@@ -131,13 +132,15 @@ const getBarberDashboard = asyncHandler(async (req, res) => {
         );
     }
 
-    const [saloon, batchWindows] = await Promise.all([
-        Saloon.findById(barber.saloon_id).lean(),
-        BatchWindow.find({ saloon_id: barber.saloon_id })
-            .select("_id saloon_id date start_time end_time total_capacity_minutes booked_minutes status")
-            .sort({ date: -1, start_time: -1 })
-            .lean(),
-    ]);
+    const saloon = await Saloon.findById(barber.saloon_id).lean();
+    if (saloon) {
+        await ensureActiveSlotsForSaloons([saloon]);
+    }
+
+    const batchWindows = await BatchWindow.find({ saloon_id: barber.saloon_id })
+        .select("_id saloon_id date start_time end_time total_capacity_minutes booked_minutes status")
+        .sort({ date: -1, start_time: -1 })
+        .lean();
 
     const batchWindowIds = batchWindows.map((batchWindow) => batchWindow._id);
     const batchWindowMap = new Map(

@@ -11,6 +11,7 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ACTIVE_QUEUE_BOOKING_STATUSES, getNextQueuePosition } from "../utils/booking.utils.js";
 import { buildSaloonRecommendationsForCustomer } from "../recommandation-service/recommand.js";
+import { ensureActiveSlotsForSaloons } from "../utils/slot.utils.js";
 import mongoose from "mongoose";
 
 const customerControllers = createAuthControllers({
@@ -51,6 +52,8 @@ const getSaloonsForCustomers = asyncHandler(async (req, res) => {
         .select(customerSaloonProjection)
         .sort({ createdAt: -1 })
         .lean();
+
+    await ensureActiveSlotsForSaloons(saloons);
 
     const saloonIds = saloons.map((saloon) => saloon._id);
     const currentDate = new Date();
@@ -136,6 +139,8 @@ const getSaloonDetailsForCustomer = asyncHandler(async (req, res) => {
     if (!saloon) {
         throw new ApiError(404, "Saloon not found");
     }
+
+    await ensureActiveSlotsForSaloons([saloon]);
 
     const services = await Service.find({ saloon_id: saloonId })
         .select(customerServiceProjection)
@@ -690,6 +695,47 @@ const cancelBooking = asyncHandler(async (req, res) => {
     }
 });
 
+const changeCustomerPassword = asyncHandler(async (req, res) => {
+    const customerId = req.user?._id;
+    const currentPassword = req.body?.currentPassword || req.body?.current_password;
+    const newPassword = req.body?.newPassword || req.body?.new_password;
+
+    if (!customerId) {
+        throw new ApiError(401, "Unauthorized customer request");
+    }
+
+    if (!currentPassword || !newPassword) {
+        throw new ApiError(400, "Current password and new password are required");
+    }
+
+    if (String(newPassword).length < 6) {
+        throw new ApiError(400, "New password must be at least 6 characters");
+    }
+
+    if (currentPassword === newPassword) {
+        throw new ApiError(400, "New password must be different from current password");
+    }
+
+    const customer = await Customer.findById(customerId);
+
+    if (!customer) {
+        throw new ApiError(404, "Customer not found");
+    }
+
+    const isPasswordValid = await customer.isPasswordCorrect(currentPassword);
+
+    if (!isPasswordValid) {
+        throw new ApiError(401, "Current password is incorrect");
+    }
+
+    customer.password = newPassword;
+    await customer.save();
+
+    return res.status(200).json(
+        new ApiResponse(200, null, "Password changed successfully")
+    );
+});
+
 export const registerCustomer = customerControllers.register;
 export const loginCustomer = customerControllers.login;
 export const refreshCustomerAccessToken = customerControllers.refreshAccessToken;
@@ -706,5 +752,5 @@ export {
     getMyBookings,
     rateServices,
     cancelBooking,
+    changeCustomerPassword,
 };
-

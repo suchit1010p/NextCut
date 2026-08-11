@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 import { BatchWindow } from "../models/batch_window.model.js";
 import { Booking } from "../models/booking.model.js";
 import { Service } from "../models/service.model.js";
+import { Saloon } from "../models/saloon.model.js";
+import { ensureActiveSlotsForSaloons } from "../utils/slot.utils.js";
 
 const serviceProjection =
     "_id name description price duration is_available saloon_id sum_of_ratings total_ratings createdAt updatedAt";
@@ -25,6 +27,9 @@ const buildSlotSummariesBySaloon = async (saloonIds) => {
     if (!saloonIds.length) {
         return new Map();
     }
+
+    const saloons = await Saloon.find({ _id: { $in: saloonIds } }).lean();
+    await ensureActiveSlotsForSaloons(saloons);
 
     const currentDate = new Date();
     const slots = await BatchWindow.find({

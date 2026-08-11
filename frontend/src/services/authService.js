@@ -1,36 +1,27 @@
 import api from './api';
 
 export const login = async (email, password) => {
-  try {
-    const response = await api.post('/customers/login', { email, password });
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
+  const response = await api.post('/customers/login', { email, password });
+  return response.data;
 };
 
 export const register = async (name, email, phone, password) => {
-  try {
-    const response = await api.post('/customers/register', { name, email, phone, password });
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
+  const response = await api.post('/customers/register', { name, email, phone, password });
+  return response.data;
 };
 
 export const logout = async () => {
-  try {
-    await api.post('/customers/logout');
-  } catch (error) {
-    throw error;
-  }
+  await api.post('/customers/logout');
 };
 
 export const getMe = async () => {
-  try {
-    const response = await api.get('/customers/me');
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
+  const response = await api.get('/customers/me');
+  return response.data;
+};
+
+export const changePassword = async (currentPassword, newPassword) => {
+  return api.patch('/customers/me/password', {
+    currentPassword,
+    newPassword,
+  });
 };

@@ -10,6 +10,8 @@ import ProfilePage from './pages/ProfilePage';
 import SaloonDetailsPage from './pages/SaloonDetailsPage';
 import LiveBookingPage from './pages/LiveBookingPage';
 import MyBookingsPage from './pages/MyBookingsPage';
+import PrivacySecurityPage from './pages/PrivacySecurityPage';
+import SettingsPage from './pages/SettingsPage';
 
 
 
@@ -41,6 +43,8 @@ function App() {
                 <Route path="/saloon/:id" element={<SaloonDetailsPage />} />
                 <Route path="/booking/:id" element={<LiveBookingPage />} />
                 <Route path="/bookings" element={<MyBookingsPage />} />
+                <Route path="/privacy-security" element={<PrivacySecurityPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
               </Routes>
 
 
@@ -53,4 +57,3 @@ function App() {
 }
 
 export default App;
-
