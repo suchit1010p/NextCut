@@ -30,7 +30,10 @@ app.use(cookieParser());
 app.use("/api/v1/customers", customerRouter);
 app.use("/api/v1/owners", ownerRouter);
 app.use("/api/v1/barbers", barberRouter);
-
+app.use("/", (req, res) => {
+    console.log("health check");
+    res.json({ health: "ok", status: 200 });
+})
 app.use((err, req, res, next) => {
     const statusCode = err instanceof ApiError ? err.statusCode : 500;
     const message = err?.message || "Internal Server Error";
