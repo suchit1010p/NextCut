@@ -78,6 +78,39 @@ const AuthPage = () => {
     }
   };
 
+  const handleGuestLogin = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      await login("suchit1564@gmail.com", "asdfghjkl");
+      
+      const pendingBooking = sessionStorage.getItem('pendingBooking');
+      if (pendingBooking) {
+        try {
+          const bookingData = JSON.parse(pendingBooking);
+          const response = await createBooking(bookingData);
+          sessionStorage.removeItem('pendingBooking');
+          navigate(`/booking/${response.booking._id}`);
+          return;
+        } catch (bookingErr) {
+          console.error("Pending booking failed:", bookingErr);
+          const bookingData = JSON.parse(pendingBooking);
+          sessionStorage.removeItem('pendingBooking');
+          navigate(`/saloon/${bookingData.saloon_id}`, { 
+            state: { error: bookingErr.response?.data?.message || "Failed to complete booking. Please try again." } 
+          });
+          return;
+        }
+      }
+
+      navigate(redirectPath);
+    } catch (err) {
+      setError(err.response?.data?.message || "Guest login failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
 
   return (
     <div className="min-h-screen py-12 flex items-center justify-center bg-[#fdfcfb] dark:bg-[#0a0a0a] relative overflow-x-hidden">
@@ -214,6 +247,17 @@ const AuthPage = () => {
               </>
             )}
           </button>
+          
+          {isLogin && (
+            <button
+              type="button"
+              onClick={handleGuestLogin}
+              disabled={loading}
+              className="w-full py-4 mt-3 rounded-2xl border-2 border-brand-primary/20 hover:border-brand-primary text-brand-primary bg-transparent flex items-center justify-center gap-2 text-lg font-bold transition-all active:scale-95 disabled:opacity-70"
+            >
+              Guest Login
+            </button>
+          )}
         </form>
 
         <div className="mt-8 pt-8 border-t border-gray-100 dark:border-white/5 text-center">
